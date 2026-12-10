@@ -157,7 +157,7 @@ const adminSel = new Set<string>()
 
 const footer = (): string =>
   init.updated
-    ? `<footer>Updated ${clock(init.updated)} · Next ${init.next} IST</footer>`
+    ? `<footer>Updated ${clock(init.updated)} IST</footer>`
     : '<footer>No data yet</footer>'
 
 function tabs(): string {
