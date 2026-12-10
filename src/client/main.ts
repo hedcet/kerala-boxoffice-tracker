@@ -163,7 +163,7 @@ const footer = (): string =>
 function tabs(): string {
   const list: [Tab, string, string][] = [
     ['dash', ICON.dash, 'Dashboard'],
-    ['today', ICON.ticket, 'Today'],
+    ['today', ICON.ticket, 'Movies'],
   ]
   if (init.me.isMod) list.push(['admin', ICON.shield, 'Admin'])
   return `<nav class="tabs" role="tablist">${list
@@ -347,7 +347,7 @@ async function drawMovie(name: string): Promise<void> {
         : null
   app.innerHTML = `
     <div class="head">
-      <button class="chev" id="back" aria-label="Back to Today">${ICON.back}</button>
+      <button class="chev" id="back" aria-label="Back to Movies">${ICON.back}</button>
       <h1>${esc(m.name)}</h1>
       <button class="icon${a.on ? ' on' : ''}${a.count ? ' count' : ''}" id="bell" aria-pressed="${a.on}" aria-label="${a.on ? 'Stop alerts' : 'Get alerts'}">${a.on ? ICON.bellOn : ICON.bell}${a.count ? `<span class="num">${a.count}</span>` : ''}</button>
     </div>

@@ -4,15 +4,15 @@ Kerala Box Office: Live Tracking & Alerts for Reddit communities. Members see ea
 
 Made for [r/kerala_boxoffice](https://www.reddit.com/r/kerala_boxoffice/), but any subreddit can install it.
 
-| Dashboard                                                                                               | Today                                                                                           | Movie                                                                                           | Admin                                                                                           |
-| ------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------- |
-| ![Dashboard](https://raw.githubusercontent.com/hedcet/kerala-boxoffice-tracker/main/docs/dashboard.png) | ![Today](https://raw.githubusercontent.com/hedcet/kerala-boxoffice-tracker/main/docs/today.png) | ![Movie](https://raw.githubusercontent.com/hedcet/kerala-boxoffice-tracker/main/docs/movie.png) | ![Admin](https://raw.githubusercontent.com/hedcet/kerala-boxoffice-tracker/main/docs/admin.png) |
+| Dashboard                                                                                               | Movies                                                                                           | Movie                                                                                           | Admin                                                                                           |
+| ------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------ | ----------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------- |
+| ![Dashboard](https://raw.githubusercontent.com/hedcet/kerala-boxoffice-tracker/main/docs/dashboard.png) | ![Movies](https://raw.githubusercontent.com/hedcet/kerala-boxoffice-tracker/main/docs/today.png) | ![Movie](https://raw.githubusercontent.com/hedcet/kerala-boxoffice-tracker/main/docs/movie.png) | ![Admin](https://raw.githubusercontent.com/hedcet/kerala-boxoffice-tracker/main/docs/admin.png) |
 
 ## What it does
 
 **Dashboard.** Pick a date (5 days back, today, or tomorrow's advance) to see the total gross, number of movies, shows, bookings and occupancy, with ▲/▼ against the day before at the same update time. Below, the last 14 days as bars, with the same day last week, release days and the 14-day average.
 
-**Today.** The top 5 movies by bookings, each with gross, occupancy, shows, bookings and ▲/▼. The rest are listed by name in two lines, then `+N`. Tap any movie to open it.
+**Movies.** The top 5 movies by bookings, each with gross, occupancy, shows, bookings and ▲/▼. The rest are listed by name in two lines, then `+N`. Tap any movie to open it.
 
 **Movie page.** Total, best day and tomorrow's advance. Gross for every day of the run, each bar split into **Advance** (booked by 12 AM) and **Live** (booked during the day), and faded when shows were emptier. A dashed line marks each ₹10Cr reached, and week totals run below (W1 = release day to the first Sunday).
 
