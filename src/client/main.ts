@@ -317,6 +317,13 @@ async function drawMovie(name: string): Promise<void> {
     )
     .join('')
   const a = m.alerts
+  // third tile: tomorrow's advance; none (below 15 cinemas / 30 shows): the latest day, tracked
+  const last = m.days.filter(d => !d.advance).at(-1)
+  const third = m.advance
+    ? {...m.advance, kind: 'advance'}
+    : last
+      ? {dn: last.dn, gross: last.gross, kind: 'tracked'}
+      : null
   app.innerHTML = `
     <div class="head">
       <button class="chev" id="back" aria-label="Back to Today">${ICON.back}</button>
@@ -326,7 +333,7 @@ async function drawMovie(name: string): Promise<void> {
     <div class="tiles">
       <div class="tile"><b class="num">${inr(m.total)}</b><span>Total</span></div>
       <div class="tile"><b class="num">${m.peak ? inr(m.peak.gross) : '–'}</b><span>Peak${m.peak && dayLabel(m.peak.dn) ? ` (${dayLabel(m.peak.dn)})` : ''}</span></div>
-      ${m.advance ? `<div class="tile"><b class="num">${inr(m.advance.gross)}</b><span>${dayLabel(m.advance.dn) ? `${dayLabel(m.advance.dn)} advance` : 'Advance'}</span></div>` : ''}
+      ${third ? `<div class="tile"><b class="num">${inr(third.gross)}</b><span>${[dayLabel(third.dn), third.kind].filter(Boolean).join(' ')}</span></div>` : ''}
     </div>
     <section class="chart">
       <div class="legend" style="justify-content:flex-end"><span style="font-size:11px">Gross per day</span><span class="keys" style="font-size:10px"><span><i class="sw" style="background:var(--amber-dim)"></i>Advance</span><span><i class="sw" style="background:var(--amber)"></i>Live</span></span></div>
