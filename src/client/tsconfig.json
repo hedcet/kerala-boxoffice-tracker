@@ -1,0 +1,5 @@
+{
+  "compilerOptions": {"customConditions": ["browser"], "types": []},
+  "extends": "../../tsconfig.json",
+  "include": ["./", "../shared/"]
+}

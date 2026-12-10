@@ -1,0 +1,138 @@
+// Reads the live post the crawler edits:
+//   last updated at 2026-12-10T16:01:06+05:30
+//   | Movie | Date | Shows | Occupancy↓ | Gross |
+//   | [Mayan](https://…) | **D8** Dec10Thu | 1.2K | 46K(13.9%) | ₹80L |
+// Pure functions: no Devvit calls, so they run in unit tests.
+
+export type LiveRow = {
+  raw: string // movie name as the post shows it
+  date: string // YYYY-MM-DD
+  dn: number
+  shows: number
+  booked: number
+  occ: number // %
+  gross: number // ₹
+}
+
+export type LiveTable = {updated: string; rows: LiveRow[]}
+
+const IST_MS = 5.5 * 3600_000
+
+/** YYYY-MM-DD in IST. */
+export const todayIST = (now: Date = new Date()): string =>
+  new Date(now.getTime() + IST_MS).toISOString().slice(0, 10)
+
+/** "1.4L" → 140000, "₹3.9Cr" → 39000000, "967" → 967. NaN when unreadable. */
+export function parseAmount(text: string): number {
+  const m = /([\d.,]+)\s*(cr|l|k)?/i.exec(text.replace(/₹/g, ''))
+  if (!m?.[1]) return Number.NaN
+  const n = Number(m[1].replace(/,/g, ''))
+  const unit = (m[2] ?? '').toLowerCase()
+  const mul = unit === 'cr' ? 1e7 : unit === 'l' ? 1e5 : unit === 'k' ? 1e3 : 1
+  return Math.round(n * mul)
+}
+
+function cells(line: string): string[] {
+  const out = line.split('|').map(c => c.trim())
+  if (line.trim().startsWith('|')) out.shift()
+  if (line.trim().endsWith('|')) out.pop()
+  return out
+}
+
+/** "[Mayan](https://…)" or "**Mayan**" → "Mayan". */
+export const movieName = (cell: string): string =>
+  cell
+    .replace(/\[([^\]]*)\]\([^)]*\)/g, '$1')
+    .replace(/[*_\\]/g, '')
+    .trim()
+
+const MONTHS = 'JanFebMarAprMayJunJulAugSepOctNovDec'
+
+/**
+ * "**D8** Dec10Thu" → {dn: 8, date}. The year is the one that puts the date
+ * nearest to the update time (the post covers about −1…+21 days).
+ */
+export function parseDay(
+  cell: string,
+  updated: Date,
+): {dn: number; date: string} | null {
+  const m = /D(\d+)\W*\s*([A-Z][a-z]{2})\s*(\d{1,2})/.exec(
+    cell.replace(/\*/g, ''),
+  )
+  if (!m?.[1] || !m[2] || !m[3]) return null
+  const mon = MONTHS.indexOf(m[2]) / 3
+  if (mon < 0 || !Number.isInteger(mon)) return null
+  const ref = new Date(updated.getTime() + IST_MS)
+  let best = ''
+  let gap = Infinity
+  for (const y of [-1, 0, 1].map(d => ref.getUTCFullYear() + d)) {
+    const t = Date.UTC(y, mon, Number(m[3]))
+    const d = Math.abs(t - ref.getTime())
+    if (d < gap) {
+      gap = d
+      best = new Date(t).toISOString().slice(0, 10)
+    }
+  }
+  return {date: best, dn: Number(m[1])}
+}
+
+/** The whole post; rows that do not parse are skipped. */
+export function parseLive(markdown: string, now: Date = new Date()): LiveTable {
+  const stamp = /last updated at\s*([0-9T:+\-.Z]+)/i.exec(markdown)?.[1] ?? ''
+  const when = stamp && !Number.isNaN(Date.parse(stamp)) ? new Date(stamp) : now
+  const lines = markdown.split(/\r?\n/)
+  const head = lines.findIndex(l => /\|\s*movie\s*\|/i.test(`|${l}|`))
+  if (head < 0) return {rows: [], updated: stamp}
+  const names = cells(lines[head] ?? '').map(n =>
+    n.toLowerCase().replace(/[^a-z]/g, ''),
+  )
+  const col = (name: string): number => names.indexOf(name)
+  const at = {
+    date: col('date'),
+    gross: col('gross'),
+    movie: col('movie'),
+    occ: col('occupancy'),
+    shows: col('shows'),
+  }
+  if (Object.values(at).some(i => i < 0)) return {rows: [], updated: stamp}
+  const rows: LiveRow[] = []
+  for (const line of lines.slice(head + 1)) {
+    if (!line.includes('|')) {
+      if (rows.length) break
+      continue
+    }
+    if (/^[\s|:-]+$/.test(line)) continue // the --- separator
+    const c = cells(line)
+    const raw = movieName(c[at.movie] ?? '')
+    const day = parseDay(c[at.date] ?? '', when)
+    const occCell = c[at.occ] ?? ''
+    const row = {
+      booked: parseAmount(occCell.split('(')[0] ?? ''),
+      date: day?.date ?? '',
+      dn: day?.dn ?? 0,
+      gross: parseAmount(c[at.gross] ?? ''),
+      occ: Number(/\(([\d.]+)%\)/.exec(occCell)?.[1] ?? Number.NaN),
+      raw,
+      shows: parseAmount(c[at.shows] ?? ''),
+    }
+    if (
+      raw &&
+      day &&
+      [row.booked, row.gross, row.occ, row.shows].every(Number.isFinite)
+    )
+      rows.push(row)
+  }
+  return {rows, updated: stamp}
+}
+
+/** Post ID ("1nccqjv", "t3_1nccqjv" or a post link) → "t3_1nccqjv"; '' if none. */
+export function postId(text: string): string {
+  const s = text.trim()
+  const id =
+    /\/comments\/([a-z0-9]+)/i.exec(s)?.[1] ??
+    /^(?:t3_)?([a-z0-9]+)$/i.exec(s)?.[1]
+  return id ? `t3_${id.toLowerCase()}` : ''
+}
+
+/** Escapes a cell for a markdown table. */
+export const md = (s: string): string => s.replace(/[|\\]/g, m => `\\${m}`)

@@ -1,0 +1,76 @@
+{
+  "$schema": "https://developers.reddit.com/schema/config-file.v1.json",
+  "dev": {
+    "subreddit": "kbo_tracker_dev"
+  },
+  "menu": {
+    "items": [
+      {
+        "description": "Open or create the box office dashboard",
+        "endpoint": "/internal/on/menu/new-post",
+        "forUserType": "moderator",
+        "label": "Add Box Office Dashboard",
+        "location": "subreddit"
+      }
+    ]
+  },
+  "name": "kbo-tracker",
+  "permissions": {
+    "reddit": true,
+    "redis": true
+  },
+  "post": {
+    "entrypoints": {
+      "default": {
+        "entry": "index.html",
+        "height": "tall"
+      }
+    }
+  },
+  "scheduler": {
+    "tasks": {
+      "alerts": {
+        "endpoint": "/internal/scheduler/alerts"
+      },
+      "daily": {
+        "cron": "30 19 * * *",
+        "endpoint": "/internal/scheduler/daily"
+      },
+      "sync": {
+        "cron": "15 * * * *",
+        "endpoint": "/internal/scheduler/sync"
+      }
+    }
+  },
+  "scripts": {
+    "dev": "npm run watch"
+  },
+  "server": {},
+  "settings": {
+    "subreddit": {
+      "dailyPost": {
+        "defaultValue": false,
+        "helpText": "After the 12 AM update: one post with that day's advance booking",
+        "label": "Daily advance booking post",
+        "type": "boolean"
+      },
+      "livePost": {
+        "defaultValue": "",
+        "helpText": "The live tracking post the crawler edits",
+        "label": "Live post ID",
+        "placeholder": "1nccqjv",
+        "type": "string",
+        "validationEndpoint": "/internal/settings/live-post"
+      },
+      "postTitle": {
+        "defaultValue": "\ud83c\udfac Kerala Box Office Dashboard",
+        "helpText": "Title of the dashboard post",
+        "label": "Title",
+        "type": "string"
+      }
+    }
+  },
+  "triggers": {
+    "onPostUpdate": "/internal/on/post-update"
+  }
+}
