@@ -196,7 +196,8 @@ function wireTop(): void {
 }
 
 function fail(err: unknown): void {
-  app.innerHTML = `<div class="empty">Could not load: ${esc(err instanceof Error ? err.message : String(err))}</div>`
+  console.error(err) // the technical detail stays in the logs
+  app.innerHTML = '<div class="empty">Couldn’t load, try again</div>'
 }
 
 /* ---------------- Dashboard ---------------- */
