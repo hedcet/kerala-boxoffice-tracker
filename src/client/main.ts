@@ -501,8 +501,7 @@ async function start(): Promise<void> {
     return fail(err)
   }
   if (!init.dates.length) {
-    app.innerHTML =
-      '<div class="empty">Waiting for the first box office update.</div>'
+    app.innerHTML = '<div class="empty">No data yet</div>'
     return
   }
   date =
