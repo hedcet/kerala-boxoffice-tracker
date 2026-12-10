@@ -1,7 +1,7 @@
 {
   "$schema": "https://developers.reddit.com/schema/config-file.v1.json",
   "dev": {
-    "subreddit": "kbo_tracker_dev"
+    "subreddit": "kerala_boxoffice_dev"
   },
   "menu": {
     "items": [
@@ -14,7 +14,7 @@
       }
     ]
   },
-  "name": "kbo-tracker",
+  "name": "kerala-boxoffice",
   "permissions": {
     "reddit": true,
     "redis": true
