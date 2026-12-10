@@ -261,15 +261,32 @@ async function drawToday(): Promise<void> {
     <p class="rest" id="rest"></p>
     ${footer()}`
   const rest = document.getElementById('rest') as HTMLElement
-  if (!t.rest.length) rest.remove()
-  else
-    rest.innerHTML = fitList(rest, t.rest)
+  const section = app.querySelector<HTMLElement>('section.rows')
+  const names = [...t.rest]
+  const fill = (): void => {
+    rest.style.display = names.length ? '' : 'none'
+    rest.innerHTML = fitList(rest, names)
       .map(s => {
         if (/^\+\d+$/.test(s)) return `<span class="more">${s}</span>`
         const name = s.replace(/ ·$/, '')
         return `<span><a data-movie="${esc(name)}">${esc(name)}</a>${s.endsWith(' ·') ? ' ·' : ''}</span>`
       })
       .join('')
+  }
+  fill()
+  // whatever the post's height: rows that don't fit with even spacing move to
+  // the names list (lowest first), so nothing is squeezed against it
+  while (section && section.children.length > 1) {
+    const rows = [...section.children] as HTMLElement[]
+    // each row's own height plus at least 4px between rows
+    const need =
+      rows.reduce((s, r) => s + r.offsetHeight, 0) + (rows.length - 1) * 4
+    if (need <= section.clientHeight) break
+    const lastRow = section.lastElementChild as HTMLElement
+    names.unshift(lastRow.dataset.movie ?? '')
+    lastRow.remove()
+    fill()
+  }
   for (const el of app.querySelectorAll<HTMLElement>('[data-movie]'))
     el.onclick = () => {
       movie = el.dataset.movie ?? null
@@ -421,12 +438,16 @@ function drawMilestones(m: MovieRsp, gap: number): void {
 
 /* ---------------- Admin ---------------- */
 
+// rows a page holds: as many full 44px rows as the post's height allows (8 at most)
+let adminPer = ADMIN_PAGE
+
 function drawAdmin(): void {
-  const pages = Math.max(1, Math.ceil(adminNames.length / ADMIN_PAGE))
-  adminPage = Math.min(adminPage, pages - 1)
+  const first = adminPage * adminPer
+  const pages = Math.max(1, Math.ceil(adminNames.length / adminPer))
+  adminPage = Math.min(Math.floor(first / adminPer), pages - 1)
   const page = adminNames.slice(
-    adminPage * ADMIN_PAGE,
-    adminPage * ADMIN_PAGE + ADMIN_PAGE,
+    adminPage * adminPer,
+    adminPage * adminPer + adminPer,
   )
   const picked = adminNames.filter(n => adminSel.has(n.name))
   const unhide = picked.length > 0 && picked.every(n => n.hidden)
@@ -451,6 +472,16 @@ function drawAdmin(): void {
       <button class="chev" id="next" aria-label="Next page" ${adminPage < pages - 1 ? '' : 'disabled'}>${ICON.next}</button>
     </div>`
   wireTop()
+  // fewer rows per page when the post is too short for 8 full rows
+  const list = app.querySelector<HTMLElement>('.list')
+  if (list && page.length) {
+    const fit = Math.max(3, Math.floor(list.clientHeight / 44))
+    if (fit < adminPer || (fit > adminPer && adminPer < ADMIN_PAGE)) {
+      adminPer = Math.min(ADMIN_PAGE, fit)
+      drawAdmin()
+      return
+    }
+  }
   for (const cb of app.querySelectorAll<HTMLInputElement>('.list input'))
     cb.onchange = () => {
       const n = cb.dataset.name ?? ''
