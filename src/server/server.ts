@@ -18,6 +18,7 @@ import {
   claim,
   dash,
   importFinals,
+  importSetting,
   lastUpdated,
   milestones,
   movieDays,
@@ -334,6 +335,7 @@ async function route(req: IncomingMessage, out: ServerResponse): Promise<void> {
       rsp = {}
       break
     case Endpoint.OnSchedulerSync:
+      await step('import', importSetting)
       await step('sync', syncLive)
       await step('digests', sendDigests)
       rsp = {}

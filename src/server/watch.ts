@@ -366,17 +366,24 @@ export async function onModMail(body: unknown): Promise<void> {
   if (b.messageAuthorType !== 'participant_user' || !id) return
   const user = await redis.get(dmc(id))
   if (!user || (b.messageAuthor?.name && b.messageAuthor.name !== user)) return
-  if (await redis.get(`ack:${user}`)) return
-  await redis.set(`ack:${user}`, '1', {
-    expiration: new Date(Date.now() + DAY_MS),
-  })
   try {
-    await reddit.modMail.reply({
-      body: REPLY,
-      conversationId: id,
-      isAuthorHidden: true,
-    })
+    if (!(await redis.get(`ack:${user}`))) {
+      await redis.set(`ack:${user}`, '1', {
+        expiration: new Date(Date.now() + DAY_MS),
+      })
+      await reddit.modMail.reply({
+        body: REPLY,
+        conversationId: id,
+        isAuthorHidden: true,
+      })
+    }
   } catch (err) {
     console.error('auto answer:', err)
+  }
+  // archived again, so modmail stays clean (as CBFC Tracker)
+  try {
+    await reddit.modMail.archiveConversation(id)
+  } catch {
+    // not archivable
   }
 }

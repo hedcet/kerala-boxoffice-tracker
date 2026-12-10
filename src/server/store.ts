@@ -12,7 +12,8 @@
 //   updated       str   ISO time of the last update read
 //   ver           int   bumped on any change; the cache reloads when it changes
 
-import {redis} from '@devvit/web/server'
+import {createHash} from 'node:crypto'
+import {redis, settings} from '@devvit/web/server'
 import {
   type AdminName,
   type DashRsp,
@@ -488,7 +489,12 @@ export const _internal = {advanceOf, rowsAtHour, rowsOf, sum}
  * Initial data (JSON): {"2026-12-01": {"Mayan": [dn, shows, booked, occ %, gross ₹], …}, …}
  * Saved as final numbers of each day. Throws a short message when malformed.
  */
-export async function importFinals(text: string): Promise<number> {
+export async function importFinals(raw: string): Promise<number> {
+  const text = raw.trim()
+  if (!text) return 0
+  // as CBFC Tracker: the same text is imported once
+  const sum = createHash('sha1').update(text).digest('hex')
+  if ((await redis.get('import')) === sum) return 0
   let data: unknown
   try {
     data = JSON.parse(text)
@@ -532,5 +538,13 @@ export async function importFinals(text: string): Promise<number> {
     }
   }
   await redis.incrBy(VER, 1)
+  await redis.set('import', sum)
   return n
+}
+
+/** The hourly sync imports the setting too (once per distinct text), as CBFC Tracker. */
+export async function importSetting(): Promise<void> {
+  const text = (await settings.get<string>('initialData')) ?? ''
+  const n = await importFinals(text)
+  if (n) console.log(`initial data: ${n} rows`)
 }
