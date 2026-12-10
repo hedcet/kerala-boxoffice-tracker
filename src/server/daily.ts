@@ -59,7 +59,7 @@ export async function postDaily(table: LiveTable): Promise<void> {
   if (!sub) return
   const date = todayIST()
   // only the 12 AM update of today: an older table would post stale numbers
-  if (istHour(table.updated) >= 2 || todayIST(new Date(table.updated)) !== date)
+  if (istHour(table.updated) >= 6 || todayIST(new Date(table.updated)) !== date)
     return
   if (await redis.get(posted(date))) return
   const hidden = new Set<string>()

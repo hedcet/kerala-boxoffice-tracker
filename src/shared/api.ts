@@ -68,7 +68,7 @@ export type MovieRsp = {
     advance: boolean // tomorrow
   }[]
   weeks: number[] // W1 = release day to the first Sunday, then Mon–Sun
-  milestones: {dn: number; label: string}[] // every ₹10Cr step reached
+  milestones: {date: string; dn: number; label: string}[] // every ₹10Cr step reached
   alerts: {on: boolean; count: number}
 }
 

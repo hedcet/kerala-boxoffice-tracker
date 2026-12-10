@@ -385,7 +385,7 @@ function drawMilestones(m: MovieRsp, gap: number): void {
   if (ctx) ctx.font = `700 9px ${getComputedStyle(document.body).fontFamily}`
   let nextLeft = Number.POSITIVE_INFINITY
   for (const s of [...m.milestones].reverse()) {
-    const i = m.days.findIndex(d => d.dn === s.dn && !d.advance)
+    const i = m.days.findIndex(d => d.date === s.date && !d.advance)
     if (i < 0) continue
     const frac = (i + 0.5) / n
     const cx = frac * W + (frac * gap - gap / 2)

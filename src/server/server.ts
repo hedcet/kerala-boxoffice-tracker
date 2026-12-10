@@ -107,7 +107,7 @@ async function syncLive(): Promise<void> {
   if (!(await saveLive(table))) return
   console.log(`live post: ${table.rows.length} rows (${table.updated})`)
   await step('alerts', () => sendAlerts(table.updated))
-  if (istHour(table.updated) < 2) await step('daily', () => postDaily(table))
+  if (istHour(table.updated) < 6) await step('daily', () => postDaily(table))
 }
 
 /* ---------------- menu, settings, triggers ---------------- */

@@ -81,9 +81,9 @@ test('milestones: one per ₹10Cr step, the highest when several pass at once', 
     day('2026-12-06', 5, 50 * cr, true), // tomorrow's advance: not on the chart
   ]
   assert.deepEqual(milestones(days), [
-    {dn: 1, label: '10Cr'},
-    {dn: 2, label: '30Cr'},
-    {dn: 4, label: '40Cr'},
+    {date: '2026-12-02', dn: 1, label: '10Cr'},
+    {date: '2026-12-03', dn: 2, label: '30Cr'},
+    {date: '2026-12-05', dn: 4, label: '40Cr'},
   ])
 })
 

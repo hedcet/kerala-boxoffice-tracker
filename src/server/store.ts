@@ -67,7 +67,11 @@ const toRow = ([dn, shows, booked, occ, gross]: Stored): Row => ({
  */
 export async function claim(key: string, ttl: number): Promise<boolean> {
   const n = await redis.incrBy(key, 1)
-  if (n !== 1) return false
+  if (n !== 1) {
+    // left without an expiry by a crash: give it one, so it frees itself
+    if ((await redis.expireTime(key)) === -1) await redis.expire(key, ttl)
+    return false
+  }
   await redis.expire(key, ttl)
   return true
 }
@@ -79,6 +83,16 @@ export async function saveLive(t: LiveTable): Promise<boolean> {
   if (last && Date.parse(t.updated) <= Date.parse(last)) return false
   // the same update read by two requests at once: only one goes on
   if (!(await claim(`upd:${t.updated}`, 3 * 86_400))) return false
+  try {
+    await writeLive(t)
+  } catch (err) {
+    await redis.del(`upd:${t.updated}`) // the next read tries again
+    throw err
+  }
+  return true
+}
+
+async function writeLive(t: LiveTable): Promise<void> {
   const byDate = new Map<string, Record<string, Stored>>()
   for (const r of t.rows) {
     const m = byDate.get(r.date) ?? {}
@@ -101,7 +115,6 @@ export async function saveLive(t: LiveTable): Promise<boolean> {
     )
   await redis.set(UPDATED, t.updated)
   await redis.incrBy(VER, 1)
-  return true
 }
 
 /** Saves a finished day's final numbers (the daily gross post). */
@@ -212,6 +225,10 @@ function rowsOf(c: Cache, date: string): Map<string, Row> {
 function rowsAtHour(c: Cache, date: string, hour: number): Map<string, Row> {
   const d = c.data.get(date)
   if (!d) return new Map()
+  if (hour >= 23 && d.final) {
+    // a finished day: its final numbers, over its last update per movie
+    return rowsOf(c, date)
+  }
   const at = sameDay(d, date)
     .filter(([iso]) => istHour(iso) <= hour)
     .at(-1)
@@ -379,17 +396,15 @@ export function weeks(days: MovieRsp['days']): number[] {
 }
 
 /** Every ₹10Cr step the running total reached, on the day it was reached. */
-export function milestones(
-  days: MovieRsp['days'],
-): {dn: number; label: string}[] {
-  const out: {dn: number; label: string}[] = []
+export function milestones(days: MovieRsp['days']): MovieRsp['milestones'] {
+  const out: MovieRsp['milestones'] = []
   let run = 0
   let done = 0
   for (const d of days.filter(x => !x.advance)) {
     run += d.gross
     const step = Math.floor(run / STEP)
     if (step > done) {
-      out.push({dn: d.dn, label: `${(step * STEP) / 1e7}Cr`})
+      out.push({date: d.date, dn: d.dn, label: `${(step * STEP) / 1e7}Cr`})
       done = step
     }
   }
@@ -505,7 +520,9 @@ export async function importFinals(raw: string): Promise<number> {
     throw new Error(
       'Expected {"YYYY-MM-DD": {"Movie": [dn, shows, booked, occ, gross]}}',
     )
+  // check everything first: a rejected import writes nothing
   let n = 0
+  const all: [string, Record<string, string>][] = []
   for (const [date, movies] of Object.entries(
     data as Record<string, unknown>,
   )) {
@@ -525,6 +542,9 @@ export async function importFinals(raw: string): Promise<number> {
       fields[raw.trim()] = JSON.stringify(v)
       n++
     }
+    all.push([date, fields])
+  }
+  for (const [date, fields] of all) {
     if (Object.keys(fields).length) {
       await redis.hSet(finalKey(date), fields)
       await redis.hSet(DAYS, {[date]: '1'})
