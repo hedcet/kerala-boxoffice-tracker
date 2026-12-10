@@ -317,13 +317,17 @@ async function drawMovie(name: string): Promise<void> {
     )
     .join('')
   const a = m.alerts
-  // third tile: tomorrow's advance; none (below 15 cinemas / 30 shows): the latest day, tracked
+  // third tile, from the live post's two days: tomorrow's advance; else
+  // today's (still advance until the day ends); else the latest day, tracked
+  const todayRow = m.days.find(d => d.date === init.today)
   const last = m.days.filter(d => !d.advance).at(-1)
   const third = m.advance
     ? {...m.advance, kind: 'advance'}
-    : last
-      ? {dn: last.dn, gross: last.gross, kind: 'tracked'}
-      : null
+    : todayRow
+      ? {dn: todayRow.dn, gross: todayRow.gross, kind: 'advance'}
+      : last
+        ? {dn: last.dn, gross: last.gross, kind: 'tracked'}
+        : null
   app.innerHTML = `
     <div class="head">
       <button class="chev" id="back" aria-label="Back to Today">${ICON.back}</button>
