@@ -36,6 +36,7 @@ import {
   todayIST,
 } from './table.ts'
 import {
+  dropOldAlerts,
   fanCount,
   isFan,
   onModMail,
@@ -342,6 +343,9 @@ async function route(req: IncomingMessage, out: ServerResponse): Promise<void> {
       await step('sync', syncLive)
       const table = await readLive()
       if (table) await step('daily', () => postDaily(table))
+      await step('old alerts', async () =>
+        dropOldAlerts(new Set((await adminNames(today)).map(n => n.name))),
+      )
       rsp = {}
       break
     }

@@ -11,10 +11,11 @@
 //   {"2026-12-09": {"Mayan": [dn, shows, booked, occ %, gross ₹], …}, …}
 // Only movies the live post would list are kept (15+ cinemas and 30+ shows).
 //
-// Usage: node scripts/backfill.mjs [days=14] [owner/repo=hedcet/boxoffice] > initial.json
+// Usage: node scripts/backfill.mjs [days=14, max 21] [owner/repo=hedcet/boxoffice] > initial.json
 // GITHUB_TOKEN (optional) raises the API rate limit.
 
-const days = Number(process.argv[2] ?? 14)
+// 14 days by default, 21 at most (the app shows the last 14 days)
+const days = Math.min(21, Math.max(1, Number(process.argv[2] ?? 14) || 14))
 const repo = process.argv[3] ?? 'hedcet/boxoffice'
 const MIN_CINEMAS = 15
 const MIN_SHOWS = 30

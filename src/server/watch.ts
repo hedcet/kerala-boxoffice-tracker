@@ -5,6 +5,7 @@
 //
 // Redis layout
 //   fans:<name>  hash  username → '1'
+//   tracked      hash  movie name → '1' (movies with at least one bell on)
 //   step:<name>  str   last ₹10Cr step alerted for the movie
 //   dm:<user>    str   modmail conversation id of the user's alerts
 //   dmc:<id>     str   username of an alerts conversation
@@ -30,6 +31,7 @@ const fans = (name: string): string => `fans:${name}`
 const stepKey = (name: string): string => `step:${name}`
 const dm = (user: string): string => `dm:${user}`
 const dmc = (id: string): string => `dmc:${id.replace(/^.*_/, '')}`
+const TRACKED = 'tracked'
 const RATE = 'rate'
 const DIGEST = 'digest'
 const MODE = 'mode'
@@ -265,6 +267,7 @@ export async function setAlert(
     if ((await redis.get(stepKey(name))) == null)
       await redis.set(stepKey(name), String(Math.floor(t.gross / STEP)))
     await redis.hSet(fans(name), {[user]: '1'})
+    await redis.hSet(TRACKED, {[name]: '1'})
     await note(user, name, 'on')
   } else if (!on && was) {
     await redis.hDel(fans(name), [user])
@@ -305,6 +308,20 @@ export async function sendAlerts(updated: string): Promise<void> {
 }
 
 /** Every hour: grouped messages (hourly mode each hour, daily mode once a day). */
+/**
+ * Once a day: a movie gone from the live post for 14 days drops its alerts
+ * (nobody can reach its page to turn the bell off any more). Only movies with
+ * a bell on are checked, so this stays small.
+ */
+export async function dropOldAlerts(recent: Set<string>): Promise<void> {
+  for (const name of await redis.hKeys(TRACKED)) {
+    if (recent.has(name)) continue
+    await redis.del(fans(name), stepKey(name))
+    await redis.hDel(TRACKED, [name])
+    console.log(`alerts dropped: ${name} (not in the last 14 days)`)
+  }
+}
+
 export async function sendDigests(): Promise<void> {
   const now = Date.now()
   for (const [user, json] of Object.entries(await redis.hGetAll(MODE))) {

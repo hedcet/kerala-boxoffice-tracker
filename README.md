@@ -1,87 +1,83 @@
 # KeralaBoxOffice Tracker
 
-A private [Devvit](https://developers.reddit.com/docs) app for **r/kerala_boxoffice**. It turns the crawler's live tracking post into an interactive post with charts, a daily advance booking post and gross alerts.
+A Reddit app that turns the Kerala box office live tracking into charts, a daily advance booking post and gross alerts. Members see the day's totals and top movies, open any movie for its full run, and get a message when a movie they follow passes another ₹10Cr.
 
-It is built for this one community and is **not published** to the Reddit Apps directory. Install it only on r/kerala_boxoffice (and the dev subreddit).
+A private app made only for [r/kerala_boxoffice](https://www.reddit.com/r/kerala_boxoffice/). It is not published in the Reddit Apps directory.
+
+| Dashboard                                                                                               | Today                                                                                           | Movie                                                                                           | Admin                                                                                           |
+| ------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------- |
+| ![Dashboard](https://raw.githubusercontent.com/hedcet/kerala-boxoffice-tracker/main/docs/dashboard.png) | ![Today](https://raw.githubusercontent.com/hedcet/kerala-boxoffice-tracker/main/docs/today.png) | ![Movie](https://raw.githubusercontent.com/hedcet/kerala-boxoffice-tracker/main/docs/movie.png) | ![Admin](https://raw.githubusercontent.com/hedcet/kerala-boxoffice-tracker/main/docs/admin.png) |
 
 ## What it does
 
-**Tracker post** (mod menu: _Add KeralaBoxOffice Tracker_), three tabs:
+**Dashboard.** Pick a date (5 days back, today, or tomorrow's advance) to see the total gross, number of movies, shows, bookings and occupancy, with ▲/▼ against the day before at the same update time. Below, the last 14 days as bars, with the same day last week, release days and the 14-day average.
 
-| Tab                   | Shows                                                                                                                                                                                                                               |
-| :-------------------- | :---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **Dashboard**         | One date (5 days back, today, tomorrow's advance): total gross, movies, shows, bookings, occupancy, ▲/▼ vs the day before at the same update time. A 14-day chart with the same day last week, release dots and the 14-day average. |
-| **Today**             | The top 5 movies by bookings (pinned movies always included), each with occupancy and ▲/▼. The rest as names in two lines, then `+N`. Tap a movie for its page.                                                                     |
-| **Admin** (mods only) | Names seen in the last 14 days. **Pin** keeps a movie in the Today top 5; **Hide / Unhide** keeps a wrong or duplicate name out of everything.                                                                                      |
+**Today.** The top 5 movies by bookings, each with gross, occupancy, shows, bookings and ▲/▼. The rest are listed by name in two lines, then `+N`. Tap any movie to open it.
 
-**Movie page**: total, peak day and tomorrow's advance; gross per day split into **Advance** (booked by 12 AM) and **Live**, faded on low occupancy; a dashed line at every ₹10Cr step (only where its label fits); week totals (W1 = release day to the first Sunday); the 🔔 alert button with the number of people tracking.
+**Movie page.** Total, best day and tomorrow's advance. Gross for every day of the run, each bar split into **Advance** (booked by 12 AM) and **Live** (booked during the day), and faded when shows were emptier. A dashed line marks each ₹10Cr reached, and week totals run below (W1 = release day to the first Sunday).
 
-**Daily post**, after the 12 AM update (switch on in settings):
+**Alerts.** Tap 🔔 on a movie page. Messages arrive in one modmail conversation from the subreddit:
+
+- 🔔 when you turn alerts on, 🔕 when you turn them off
+- one message each time the movie's total (all days so far plus tomorrow's advance) passes another ₹10Cr, for example `Mayan · ₹30.5Cr Tracked (1.6L Bookings)`, or `Advance` before release
+- On busy days you won't be flooded: after 2 alerts in an hour (or 8 in a day), alerts are bundled into one 📦 message per hour (or per day). Instant alerts come back once it calms down.
+- A movie gone from the live post for 14 days stops sending alerts on its own.
+- If you reply, you get a short automatic note (🤖).
+
+**Daily advance booking post (optional).** After the 12 AM update the app posts that day's advance booking, in the live post's own table format:
 
 ```
 KeralaBoxOffice · Dec11Fri · ₹37L Advance (19.6K Bookings) · ▲12%
-| # | Movie | Date | Shows | Occupancy↓ | Gross |   ← the live post's rows for that date
-rebrand.ly/kbo-live · last updated at 2026-12-11T00:01:06+05:30
 ```
 
-**Alerts** (the 🔔 on a movie page): a modmail from the subreddit each time a movie's total (all days so far plus tomorrow's advance) passes another ₹10Cr:
-
-```
-**Mayan** · ₹30.5Cr Tracked (1.6L Bookings)
-4 PM update
-```
-
-`Advance` instead of `Tracked` before release. Limits as CBFC Tracker: at most 2 messages an hour and 8 a day per user; more are grouped into one message.
+**Admin (moderators).** Movie names seen in the last 14 days. **Pin** keeps a movie in the Today top 5; **Hide** keeps a wrong or duplicate name out of everything (and **Unhide** brings it back).
 
 ## Where the numbers come from
 
-1. **Live post** (setting _Live post ID_): the crawler edits it at 12 AM, 10 AM, 1 PM and 4 PM IST. Every update is stored, so comparisons use the same update time.
-2. **Nightly gross post**: just after 00:00 IST the crawler posts the finished day's table as a stickied comment. Comments by the _Crawler username_ only are read and become that day's final numbers.
-3. **History** (once): `scripts/backfill.mjs` builds the last 14 days from the commit messages of [hedcet/boxoffice](https://github.com/hedcet/boxoffice); paste the output into _Initial data (JSON)_.
+- **The live tracking post**, which the crawler updates at 12 AM, 10 AM, 1 PM and 4 PM IST. Every update is kept.
+- **The nightly gross post**, posted by the crawler just after midnight: its table gives each finished day's final numbers.
+- **History**, once: up to 21 days from the crawler's daily commits in [hedcet/boxoffice](https://github.com/hedcet/boxoffice).
 
-Only movies the live post lists are tracked (15+ cinemas and 30+ shows), so totals are lower than the real collection. Numbers come from online booking.
+Only movies in 15+ cinemas with 30+ shows are tracked, and only online bookings are counted, so totals are lower than the real collection.
 
-## Settings (Mod Tools → Installed Apps → kerala-boxoffice)
+## Setting it up (moderators)
 
-| Setting                    | Value                                                                        |
-| :------------------------- | :--------------------------------------------------------------------------- |
-| Live post ID               | `1nccqjv` (or the post link)                                                 |
-| Crawler username           | the account that posts the live and nightly tables                           |
-| Daily advance booking post | on / off                                                                     |
-| Daily post link            | `rebrand.ly/kbo-live`                                                        |
-| Title                      | `🎬 KeralaBoxOffice Tracker` (used for new tracker posts and alert messages) |
-| Initial data (JSON)        | one-time import; clear it after saving                                       |
+1. Install the app on r/kerala_boxoffice (`npx devvit install kerala_boxoffice` after an upload).
+2. Fill in the app settings (see below).
+3. Open the subreddit's mod menu and choose **Add KeralaBoxOffice Tracker**. This creates the tracker post.
 
-## Setup
+### Settings
 
-```sh
-npm install
-npx devvit login
-npm run playtest            # on r/kerala_boxoffice_dev
-node scripts/backfill.mjs 14 > initial.json   # history, once
-npm run upload              # new private version (never `devvit publish`)
-npx devvit install kerala_boxoffice
+| Setting                    | What it is for                                                                           |
+| -------------------------- | ---------------------------------------------------------------------------------------- |
+| Live post ID               | The live tracking post the crawler edits, e.g. `1nccqjv` or its link                     |
+| Crawler username           | The account that posts the nightly gross table; only its comments are read               |
+| Daily advance booking post | Turns the 12 AM post on or off                                                           |
+| Daily post link            | Link at the bottom of the daily post (`rebrand.ly/kbo-live`)                             |
+| Title                      | Title of the tracker post and of the alert messages (`🎬 KeralaBoxOffice Tracker`)       |
+| Initial data (JSON)        | One-time history import: paste the output of `scripts/backfill.mjs`, save, then clear it |
+
+## For developers
+
+You need Node 24 or newer and access to the Reddit Developer Platform.
+
+```bash
+npm install && npx devvit login
+npm test                                     # type check, lint, unit tests, build
+npm run playtest                             # run it live on r/kerala_boxoffice_dev
+node scripts/backfill.mjs 14 > initial.json  # history for the import (21 days at most)
+npm run upload                               # upload a new private version (never publish)
 ```
 
-Then on r/kerala_boxoffice: set the settings above, paste `initial.json` into _Initial data_, save, clear it, and use the mod menu item _Add KeralaBoxOffice Tracker_.
+Where things live:
 
-## Development
-
-```sh
-npm test        # types, lint, unit tests, build
-npm run dev     # rebuild on change (with `npm run playtest`)
-```
-
-| Path                                      |                                                 |
-| :---------------------------------------- | :---------------------------------------------- |
-| `src/server/table.ts`                     | reads the live post and the nightly gross table |
-| `src/server/store.ts`                     | storage (Redis), views, pins and hidden names   |
-| `src/server/daily.ts`                     | the daily advance booking post                  |
-| `src/server/watch.ts`                     | alerts: bell, ₹10Cr steps, limits, grouping     |
-| `src/server/server.ts`                    | routes, triggers, scheduler, settings checks    |
-| `src/client/main.ts`, `public/index.html` | the post (light and dark)                       |
-| `scripts/backfill.mjs`                    | one-time history JSON                           |
-
-## License
-
-GPL-3.0-only
+- `public/index.html`: the page shell (light and dark, follows the device theme)
+- `src/client`: the page code
+- `src/server`: the app server
+  - `table.ts` reads the live post and the nightly gross table
+  - `store.ts` stores updates and builds the views
+  - `daily.ts` builds the daily advance booking post
+  - `watch.ts` handles the bell and alerts
+  - `server.ts` routes, triggers and the scheduler
+- `src/shared/api.ts`: types shared by client and server
+- `scripts/backfill.mjs`: one-time history JSON
