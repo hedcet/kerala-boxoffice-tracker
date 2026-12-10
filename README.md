@@ -1,6 +1,6 @@
 # KeralaBoxOffice Tracker
 
-A Reddit app that turns the Kerala box office live tracking into charts, a daily advance booking post and gross alerts. Members see the day's totals and top movies, open any movie for its full run, and get a message when a movie they follow passes another ₹10Cr.
+Kerala Box Office: Live Tracking & Alerts for Reddit communities. Members see the day's totals and top movies, open any movie for its full run, and get a message when a movie they follow passes another ₹10Cr.
 
 A private app made only for [r/kerala_boxoffice](https://www.reddit.com/r/kerala_boxoffice/). It is not published in the Reddit Apps directory.
 
