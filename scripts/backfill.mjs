@@ -21,7 +21,7 @@ const MIN_CINEMAS = 15
 const MIN_SHOWS = 30
 
 const RE =
-  /^#(\S+) \w{3}\d{1,2}\w{3} D(\d+) #Kerala #BoxOffice ₹([\d,.]+)\([^)]*\) gross, ([\d,]+)\/([\d,]+)\(([\d.]+)%\) occupancy, ([\d,]+) shows, ([\d,]+) cinemas.*filename=[^/]+\/\w+\.(\d{4}-\d{2}-\d{2})\.csv/
+  /^#(\S+) \w{3}\d{1,2}\w{3} (-?D-?\d+) #Kerala #BoxOffice ₹([\d,.]+)\([^)]*\) gross, ([\d,]+)\/([\d,]+)\(([\d.]+)%\) occupancy, ([\d,]+) shows, ([\d,]+) cinemas.*filename=[^/]+\/\w+\.(\d{4}-\d{2}-\d{2})\.csv/
 
 const num = s => Number(String(s).replace(/,/g, ''))
 
@@ -63,7 +63,8 @@ for (;;) {
     // the same movie twice in a day (re-run): keep the bigger one
     const prev = out[date][name]
     const row = [
-      num(dn),
+      // "D7", "D0", "-D1" (the crawler puts the minus before the D)
+      (dn.startsWith('-') ? -1 : 1) * Math.abs(num(dn.replace(/-?D/, ''))),
       num(shows),
       num(booked),
       Number(occ) || (num(cap) ? (num(booked) / num(cap)) * 100 : 0),

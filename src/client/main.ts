@@ -7,6 +7,7 @@ import {
   chipParts,
   count,
   type DashRsp,
+  dayLabel,
   Endpoint,
   type InitRsp,
   inr,
@@ -249,7 +250,7 @@ async function drawToday(): Promise<void> {
   const rows = t.top
     .map(
       r => `<a class="row" data-movie="${esc(r.name)}">
-        <div class="l1"><span class="name"><span class="faint" style="font-weight:500">${r.rank}</span> ${esc(r.name)} <span class="faint" style="font-weight:400;font-size:11px">(D${r.dn})</span></span><b class="num">${inr(r.gross)}</b></div>
+        <div class="l1"><span class="name"><span class="faint" style="font-weight:500">${r.rank}</span> ${esc(r.name)} ${dayLabel(r.dn) ? `<span class="faint" style="font-weight:400;font-size:11px">(${dayLabel(r.dn)})</span>` : ''}</span><b class="num">${inr(r.gross)}</b></div>
         <div class="meter"><div class="track thin"><i style="width:${Math.min(r.occ, 100).toFixed(1)}%"></i></div><span class="pct num">${r.occ.toFixed(r.occ < 10 ? 2 : 1)}%</span></div>
         <div class="l3">${count(r.shows)} shows · ${count(r.booked)} bookings${r.change == null ? '' : ` · ${change(r.change)}`}</div>
       </a>`,
@@ -312,7 +313,7 @@ async function drawMovie(name: string): Promise<void> {
   const x = m.days
     .map(
       (d, i) =>
-        `<span>${i === 0 || (i + 1) % every === 0 ? `D${d.dn}` : ''}</span>`,
+        `<span>${i === 0 || (i + 1) % every === 0 ? dayLabel(d.dn) : ''}</span>`,
     )
     .join('')
   const a = m.alerts
@@ -324,8 +325,8 @@ async function drawMovie(name: string): Promise<void> {
     </div>
     <div class="tiles">
       <div class="tile"><b class="num">${inr(m.total)}</b><span>Total</span></div>
-      <div class="tile"><b class="num">${m.peak ? inr(m.peak.gross) : '–'}</b><span>Peak${m.peak ? ` (D${m.peak.dn})` : ''}</span></div>
-      ${m.advance ? `<div class="tile"><b class="num">${inr(m.advance.gross)}</b><span>D${m.advance.dn} advance</span></div>` : ''}
+      <div class="tile"><b class="num">${m.peak ? inr(m.peak.gross) : '–'}</b><span>Peak${m.peak && dayLabel(m.peak.dn) ? ` (${dayLabel(m.peak.dn)})` : ''}</span></div>
+      ${m.advance ? `<div class="tile"><b class="num">${inr(m.advance.gross)}</b><span>${dayLabel(m.advance.dn) ? `${dayLabel(m.advance.dn)} advance` : 'Advance'}</span></div>` : ''}
     </div>
     <section class="chart">
       <div class="legend" style="justify-content:flex-end"><span style="font-size:11px">Gross per day</span><span class="keys" style="font-size:10px"><span><i class="sw" style="background:var(--amber-dim)"></i>Advance</span><span><i class="sw" style="background:var(--amber)"></i>Live</span></span></div>

@@ -19,6 +19,7 @@ import {
   type DashRsp,
   type DateChip,
   type MovieRsp,
+  NO_DAY,
   postDate,
   STEP,
   TOP,
@@ -134,7 +135,7 @@ export async function saveFinal(date: string, rows: FinalRow[]): Promise<void> {
       rows.map(r => [
         r.raw,
         JSON.stringify([
-          dn.get(r.raw) ?? 0,
+          dn.get(r.raw) ?? NO_DAY,
           r.shows,
           r.booked,
           r.occ,
@@ -214,7 +215,10 @@ function rowsOf(c: Cache, date: string): Map<string, Row> {
   const d = c.data.get(date)
   const src = new Map<string, Row>(d?.snaps.at(-1)?.[1] ?? [])
   for (const [raw, r] of d?.final ?? [])
-    src.set(raw, {...r, dn: r.dn || src.get(raw)?.dn || 0})
+    src.set(raw, {
+      ...r,
+      dn: r.dn !== NO_DAY ? r.dn : (src.get(raw)?.dn ?? NO_DAY),
+    })
   return new Map([...src].filter(([raw]) => !c.hidden.has(raw)))
 }
 
@@ -427,7 +431,8 @@ export async function alertTotal(
     if (!r) continue
     gross += r.gross
     booked += r.booked
-    if (d <= today && r.dn >= 1) released = true
+    // shows have run (D-1 previews count too): "Tracked"; only future days: "Advance"
+    if (d <= today) released = true
   }
   return gross ? {booked, gross, released} : null
 }
@@ -534,7 +539,12 @@ export async function importFinals(raw: string): Promise<number> {
       const ok =
         Array.isArray(v) &&
         v.length === 5 &&
-        v.every(x => typeof x === 'number' && Number.isFinite(x) && x >= 0)
+        v.every(
+          (x, i) =>
+            typeof x === 'number' &&
+            Number.isFinite(x) &&
+            (i === 0 ? Number.isInteger(x) : x >= 0), // day number may be D-1 / D0
+        )
       if (!ok || !raw.trim() || raw.length > 80)
         throw new Error(
           `${date} ${raw.slice(0, 40)}: expected [dn, shows, booked, occ, gross]`,

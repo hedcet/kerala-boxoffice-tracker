@@ -80,6 +80,13 @@ export type AdminName = {name: string; pinned: boolean; hidden: boolean}
 export type AdminRsp = {names: AdminName[]} | ErrorRsp
 export type AdminReq = {act: 'pin' | 'hide'; names: string[]}
 
+/** Day number of a movie with no release date (the live post shows no D). */
+export const NO_DAY = -9999
+
+/** "D8", "D0", "-D1" as the crawler writes it; '' when unknown. */
+export const dayLabel = (dn: number): string =>
+  dn === NO_DAY ? '' : dn < 0 ? `-D${-dn}` : `D${dn}`
+
 /** Rows a page of the Admin list holds. */
 export const ADMIN_PAGE = 8
 /** Movies shown as rows on the Today tab. */

@@ -4,6 +4,8 @@
 //   | [Mayan](https://…) | **D8** Dec10Thu | 1.2K | 46K(13.9%) | ₹80L |
 // Pure functions: no Devvit calls, so they run in unit tests.
 
+import {NO_DAY} from '../shared/api.ts'
+
 export type LiveRow = {
   raw: string // movie name as the post shows it
   date: string // YYYY-MM-DD
@@ -52,29 +54,34 @@ const MONTHS = 'JanFebMarAprMayJunJulAugSepOctNovDec'
 /**
  * "**D8** Dec10Thu" → {dn: 8, date}. The year is the one that puts the date
  * nearest to the update time (the post covers about −1…+21 days).
+ *
+ * As the crawler writes it (b-api reddit(): day − release + 1): D1 on release,
+ * D0 the day before, "-D1" two days before; no D at all when the movie has no
+ * release date (dn = NO_DAY).
  */
 export function parseDay(
   cell: string,
   updated: Date,
 ): {dn: number; date: string} | null {
-  const m = /D(\d+)\W*\s*([A-Z][a-z]{2})\s*(\d{1,2})/.exec(
+  const m = /(?:(-?)D(-?\d+)\s*)?([A-Z][a-z]{2})(\d{1,2})[A-Z][a-z]{2}/.exec(
     cell.replace(/\*/g, ''),
   )
-  if (!m?.[1] || !m[2] || !m[3]) return null
-  const mon = MONTHS.indexOf(m[2]) / 3
+  if (!m?.[3] || !m[4]) return null
+  const dn = m[2] == null ? NO_DAY : (m[1] ? -1 : 1) * Number(m[2])
+  const mon = MONTHS.indexOf(m[3]) / 3
   if (mon < 0 || !Number.isInteger(mon)) return null
   const ref = new Date(updated.getTime() + IST_MS)
   let best = ''
   let gap = Infinity
   for (const y of [-1, 0, 1].map(d => ref.getUTCFullYear() + d)) {
-    const t = Date.UTC(y, mon, Number(m[3]))
+    const t = Date.UTC(y, mon, Number(m[4]))
     const d = Math.abs(t - ref.getTime())
     if (d < gap) {
       gap = d
       best = new Date(t).toISOString().slice(0, 10)
     }
   }
-  return {date: best, dn: Number(m[1])}
+  return {date: best, dn}
 }
 
 /** The whole post; rows that do not parse are skipped. */
@@ -159,7 +166,7 @@ export function parseFinal(
 ): {date: string; rows: FinalRow[]} | null {
   const tag = /#BoxOffice\s+([A-Z][a-z]{2})(\d{1,2})([A-Z][a-z]{2})/.exec(title)
   if (!tag?.[1] || !tag[2]) return null
-  const day = parseDay(`D1 ${tag[1]}${tag[2]}`, now)
+  const day = parseDay(`${tag[1]}${tag[2]}${tag[3]}`, now)
   if (!day) return null
   const lines = body.split(/\r?\n/)
   const head = lines.findIndex(l => /\|\s*movie\s*\|/i.test(`|${l}|`))
@@ -183,8 +190,8 @@ export function parseFinal(
     }
     if (/^[\s|:-]+$/.test(line)) continue
     const c = cells(line)
-    // "[Mayan](…) D8" → "Mayan"
-    const raw = movieName((c[at.movie] ?? '').replace(/\s+D\d+\s*$/, ''))
+    // "[Mayan](…) **D8**" / "**-D1**" / "**D0**" → "Mayan"
+    const raw = movieName(c[at.movie] ?? '').replace(/\s+-?D-?\d+$/, '')
     const occCell = c[at.occ] ?? ''
     const row = {
       booked: parseAmount(occCell.split('(')[0] ?? ''),

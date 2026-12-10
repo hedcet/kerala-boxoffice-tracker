@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import {test} from 'node:test'
-import {count, inr, postDate} from '../shared/api.ts'
+import {count, dayLabel, inr, NO_DAY, postDate} from '../shared/api.ts'
 import {
   addDays,
   istHour,
@@ -39,6 +39,17 @@ test('amounts and formats', () => {
 test('day and year', () => {
   const at = new Date('2026-12-30T10:00:00+05:30')
   assert.deepEqual(parseDay('**D3** Jan2Sat', at), {date: '2027-01-02', dn: 3})
+  // before release, as the crawler writes it: D0 the day before, -D1 two days before
+  assert.deepEqual(parseDay('**D0** Dec30Wed', at), {date: '2026-12-30', dn: 0})
+  assert.deepEqual(parseDay('**-D1** Dec31Thu', at), {
+    date: '2026-12-31',
+    dn: -1,
+  })
+  // no release date: no D at all
+  assert.deepEqual(parseDay('Dec31Thu', at), {date: '2026-12-31', dn: NO_DAY})
+  assert.equal(dayLabel(-1), '-D1')
+  assert.equal(dayLabel(0), 'D0')
+  assert.equal(dayLabel(NO_DAY), '')
   assert.deepEqual(parseDay('**D1** Dec17Thu', at), {date: '2026-12-17', dn: 1})
 })
 
@@ -63,7 +74,9 @@ test('daily gross post', () => {
 | Movie | Shows | Occupancy↓ | Gross |
 | :- | -: | -: | -: |
 | [Mayan](https://github.com/x/tree/main/Mayan) D8 | 1.3K | 52K(14.2%) | ₹91L |
-| [Pinnale](https://github.com/x/tree/main/Pinnale) D1 | 240 | 2.8K(5.9%) | ₹4.6L |`
+| [Pinnale](https://github.com/x/tree/main/Pinnale) D1 | 240 | 2.8K(5.9%) | ₹4.6L |
+| [Preview](https://github.com/x/tree/main/Preview) **-D1** | 40 | 900(30%) | ₹1.8L |
+| [Bold](https://github.com/x/tree/main/Bold) **D8** | 50 | 1K(10%) | ₹2L |`
   const f = parseFinal('#Kerala #BoxOffice Dec10Thu #Mayan #Pinnale', body)
   assert.equal(f?.date, '2026-12-10')
   assert.deepEqual(f?.rows[0], {
@@ -74,6 +87,8 @@ test('daily gross post', () => {
     shows: 1300,
   })
   assert.equal(f?.rows[1]?.raw, 'Pinnale')
+  assert.equal(f?.rows[2]?.raw, 'Preview') // -D1 name cell
+  assert.equal(f?.rows[3]?.raw, 'Bold') // bold day number
   // the live table (has a Date column) and other posts are not final numbers
   assert.equal(parseFinal('#Kerala #BoxOffice Dec10Thu', POST), null)
   assert.equal(parseFinal('Some other post', body), null)
