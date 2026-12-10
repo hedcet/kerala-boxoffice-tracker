@@ -149,7 +149,7 @@ async function validateLivePost(body: unknown): Promise<Validation> {
   const value = settingValue(body)
   if (!value) return {success: true}
   const id = postId(value)
-  if (!id) return {error: 'Post ID like 1nccqjv', success: false}
+  if (!id) return {error: 'Post ID only, like 1nccqjv', success: false}
   let text = ''
   try {
     text = (await reddit.getPostById(id as `t3_${string}`)).body ?? ''
