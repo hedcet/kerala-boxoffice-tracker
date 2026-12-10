@@ -4,112 +4,157 @@ export type ErrorRsp = {error: string; status: number}
 /** Who is looking at the post. */
 export type MeRsp = {username: string | null; isMod: boolean}
 
-/** One movie on one date, as the live post last showed it. */
-export type DayRow = {
-  name: string // display name (after grouping)
-  dn: number // day number since release: D1, D2…
-  shows: number
-  booked: number
-  occ: number // occupancy %, 0–100
-  gross: number // ₹
-}
+/** App name as people see it. */
+export const APP_NAME = 'KeralaBoxOffice'
 
-/** Opening the post: viewer, dates with data (newest first), last update. */
+/** A date chip on the Dashboard / Today tabs. */
+export type DateChip = {date: string; label: string; adv: boolean}
+
+/** Opening the post. */
 export type InitRsp = {
   me: MeRsp
-  dates: string[] // YYYY-MM-DD
-  today: string // IST
-  updated: string // ISO time of the last live post update ('' = none yet)
+  today: string // IST, YYYY-MM-DD
+  dates: DateChip[] // 5 days back, today, tomorrow (only dates with data)
+  updated: string // ISO time of the last live post update ('' = none)
+  next: string // "12 AM" … the next update slot
 }
 
-/** All visible movies on one date, biggest gross first, with the total. */
-export type DayRsp = {
+/** Dashboard tab for one date. */
+export type DashRsp = {
   date: string
-  rows: DayRow[]
-  total: {shows: number; booked: number; gross: number; occ: number}
+  movies: number
+  gross: number
+  shows: number
+  booked: number
+  occ: number // %
+  change: number | null // % vs the day before, same update time
+  chart: {
+    date: string
+    gross: number
+    lastWeek: number | null
+    release: boolean
+    adv: boolean // tomorrow: advance only
+  }[]
+  avg: number // average gross of the completed days in the chart
 }
 
-/** A movie across all stored dates. */
-export type MovieSum = {
+/** One movie row on the Today tab. */
+export type TodayRow = {
   name: string
-  first: string // first date seen
-  last: string // last date seen
-  days: number
-  gross: number // sum of stored dates up to today (estimate)
-  following: boolean
+  rank: number
+  dn: number
+  gross: number
+  shows: number
+  booked: number
+  occ: number
+  change: number | null
+  pinned: boolean
 }
-export type MoviesRsp = {movies: MovieSum[]}
 
+export type TodayRsp = {date: string; top: TodayRow[]; rest: string[]}
+
+/** Movie page. */
 export type MovieRsp = {
   name: string
-  following: boolean
-  days: (DayRow & {date: string; total: number})[] // oldest first; total = running gross
+  total: number // completed + today (finals where known)
+  peak: {dn: number; gross: number} | null
+  advance: {dn: number; gross: number} | null // tomorrow
+  days: {
+    date: string
+    dn: number
+    gross: number
+    adv: number // part booked by the 12 AM update (0 = unknown)
+    occ: number
+    advance: boolean // tomorrow
+  }[]
+  weeks: number[] // W1 = release day to the first Sunday, then Mon–Sun
+  milestones: {dn: number; label: string}[] // every ₹10Cr step reached
+  alerts: {on: boolean; count: number}
 }
 
-export type FollowReq = {name: string; on: boolean}
-export type FollowRsp = {following: string[]} | ErrorRsp
+export type AlertReq = {name: string; on: boolean}
+export type AlertRsp = {on: boolean; count: number} | ErrorRsp
 
-/** Admin: every name the live post ever showed, and what the app does with it. */
-export type RawName = {
-  raw: string
-  group: string // display name ('' = the raw name)
-  hidden: boolean
-  first: string
-  last: string
-}
-export type AdminRsp = {names: RawName[]} | ErrorRsp
-export type AdminReq = {raw: string; group: string; hidden: boolean}
+/** Admin tab. */
+export type AdminName = {name: string; pinned: boolean; hidden: boolean}
+export type AdminRsp = {names: AdminName[]} | ErrorRsp
+export type AdminReq = {act: 'pin' | 'hide'; names: string[]}
 
-/** Follow limit per user (mods: no limit). */
-export const MAX_FOLLOW = 5
-
-/** Gross milestones that send an alert, in ₹. */
-export const MILESTONES = [1, 5, 10, 25, 50, 100, 150, 200].map(cr => cr * 1e7)
+/** Rows a page of the Admin list holds. */
+export const ADMIN_PAGE = 8
+/** Movies shown as rows on the Today tab. */
+export const TOP = 5
+/** Alerts are sent at every multiple of this (₹). */
+export const STEP = 10 * 1e7
 
 /** ₹ in Indian units, like the live post: ₹94K, ₹5.1L, ₹3.9Cr. */
 export function inr(n: number): string {
-  const f = (x: number): string =>
-    x >= 100 ? x.toFixed(0) : String(Number(x.toFixed(1)))
-  if (n >= 1e7) return `₹${f(n / 1e7)}Cr`
-  if (n >= 1e5) return `₹${f(n / 1e5)}L`
-  if (n >= 1e3) return `₹${f(n / 1e3)}K`
-  return `₹${Math.round(n)}`
+  return `₹${count(n)}`
 }
 
-/** Counts in Indian units: 967, 46K, 1.4L. */
+/** Counts in Indian units: 967, 46K, 1.4L, 2.1Cr. */
 export function count(n: number): string {
-  return inr(n).slice(1)
+  const f = (x: number): string =>
+    x >= 100 ? x.toFixed(0) : String(Number(x.toFixed(1)))
+  if (n >= 1e7) return `${f(n / 1e7)}Cr`
+  if (n >= 1e5) return `${f(n / 1e5)}L`
+  if (n >= 1e3) return `${f(n / 1e3)}K`
+  return String(Math.round(n))
+}
+
+const MONTHS = 'JanFebMarAprMayJunJulAugSepOctNovDec'
+const DAYS = 'SunMonTueWedThuFriSat'
+
+/** "2026-12-11" → "Dec11Fri", the live post's date format. */
+export function postDate(date: string): string {
+  const d = new Date(`${date}T00:00:00Z`)
+  const m = d.getUTCMonth() * 3
+  const w = d.getUTCDay() * 3
+  return `${MONTHS.slice(m, m + 3)}${d.getUTCDate()}${DAYS.slice(w, w + 3)}`
+}
+
+/** "2026-12-11" → ["Fri", "11"]. */
+export function chipParts(date: string): [string, string] {
+  const d = new Date(`${date}T00:00:00Z`)
+  const w = d.getUTCDay() * 3
+  return [DAYS.slice(w, w + 3), String(d.getUTCDate())]
 }
 
 export type Endpoint = (typeof Endpoint)[keyof typeof Endpoint]
 export const Endpoint = {
   Admin: 'api/admin',
-  AdminSet: 'api/admin/set',
-  Day: 'api/day',
-  Follow: 'api/follow',
+  AdminAct: 'api/admin/act',
+  Alert: 'api/alert',
+  Dash: 'api/dash',
   Init: 'api/init',
   Movie: 'api/movie',
-  Movies: 'api/movies',
+  OnCommentCreate: 'internal/on/comment-create',
   OnMenuNewPost: 'internal/on/menu/new-post',
+  OnModMail: 'internal/on/modmail',
   OnPostUpdate: 'internal/on/post-update',
   OnSchedulerAlerts: 'internal/scheduler/alerts',
   OnSchedulerDaily: 'internal/scheduler/daily',
   OnSchedulerSync: 'internal/scheduler/sync',
+  Today: 'api/today',
+  ValidateInitialData: 'internal/settings/initial-data',
   ValidateLivePost: 'internal/settings/live-post',
 } as const
 
 export const EndpointMethod = {
   [Endpoint.Admin]: 'GET',
-  [Endpoint.AdminSet]: 'POST',
-  [Endpoint.Day]: 'GET',
-  [Endpoint.Follow]: 'POST',
+  [Endpoint.AdminAct]: 'POST',
+  [Endpoint.Alert]: 'POST',
+  [Endpoint.Dash]: 'GET',
   [Endpoint.Init]: 'GET',
   [Endpoint.Movie]: 'GET',
-  [Endpoint.Movies]: 'GET',
+  [Endpoint.OnCommentCreate]: 'POST',
   [Endpoint.OnMenuNewPost]: 'POST',
+  [Endpoint.OnModMail]: 'POST',
   [Endpoint.OnPostUpdate]: 'POST',
   [Endpoint.OnSchedulerAlerts]: 'POST',
   [Endpoint.OnSchedulerDaily]: 'POST',
   [Endpoint.OnSchedulerSync]: 'POST',
+  [Endpoint.Today]: 'GET',
+  [Endpoint.ValidateInitialData]: 'POST',
   [Endpoint.ValidateLivePost]: 'POST',
 } as const satisfies {[endpoint: string]: 'GET' | 'POST'}

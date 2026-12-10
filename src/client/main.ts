@@ -1,21 +1,56 @@
 import {showToast} from '@devvit/web/client'
 import {
+  ADMIN_PAGE,
+  type AdminName,
   type AdminRsp,
+  type AlertRsp,
+  chipParts,
   count,
-  type DayRsp,
+  type DashRsp,
   Endpoint,
-  type FollowRsp,
   type InitRsp,
   inr,
   type MovieRsp,
-  type MoviesRsp,
-  type RawName,
+  postDate,
+  STEP,
+  type TodayRsp,
 } from '../shared/api.ts'
 
 // All numbers come from the server; this page only draws them.
 
-const $ = (id: string): HTMLElement =>
-  document.getElementById(id) as HTMLElement
+const app = document.getElementById('app') as HTMLElement
+
+const svg = (body: string, extra = ''): string =>
+  `<svg class="i" ${extra} viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${body}</svg>`
+
+const BELL =
+  '<path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.9 1.9 0 0 0 3.4 0"/>'
+const ICON = {
+  back: svg('<path d="m15 18-6-6 6-6"/>', 'style="width:20px;height:20px"'),
+  bell: svg(BELL),
+  bellOn: `<svg class="i" viewBox="0 0 24 24" fill="currentColor" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.9 1.9 0 0 0 3.4 0" fill="none"/></svg>`,
+  dash: svg(
+    '<rect x="3" y="3" width="7" height="9" rx="1.5"/><rect x="14" y="3" width="7" height="5" rx="1.5"/><rect x="14" y="12" width="7" height="9" rx="1.5"/><rect x="3" y="16" width="7" height="5" rx="1.5"/>',
+  ),
+  eye: svg(
+    '<path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/>',
+  ),
+  eyeOff: svg(
+    '<path d="M10.6 5.1A10 10 0 0 1 12 5c6.5 0 10 7 10 7a17 17 0 0 1-2.2 3.2M6.6 6.6A17 17 0 0 0 2 12s3.5 7 10 7a9.7 9.7 0 0 0 5.4-1.6"/><path d="M9.9 9.9a3 3 0 0 0 4.2 4.2"/><path d="M3 3l18 18"/>',
+  ),
+  next: svg('<path d="m9 18 6-6-6-6"/>'),
+  pin: svg('<path d="M12 17v5M9 3h6l-1 6 4 4v2H6v-2l4-4z"/>'),
+  prev: svg('<path d="m15 18-6-6 6-6"/>'),
+  shield: svg(
+    '<path d="M12 3l8 3v6c0 4.5-3.4 8.3-8 9-4.6-.7-8-4.5-8-9V6z"/><path d="M9 12l2 2 4-4"/>',
+  ),
+  ticket: svg(
+    '<path d="M3 8a2 2 0 0 0 2-2h14a2 2 0 0 0 2 2v2a2 2 0 0 0 0 4v2a2 2 0 0 0-2 2H5a2 2 0 0 0-2-2v-2a2 2 0 0 0 0-4z"/><path d="M14 6v12" stroke-dasharray="2 2"/>',
+  ),
+}
+
+/* ---------------- helpers ---------------- */
+
 const esc = (s: string): string =>
   s.replace(
     /[&<>"']/g,
@@ -25,24 +60,6 @@ const esc = (s: string): string =>
       ] ?? c,
   )
 
-async function get<T>(path: string): Promise<T> {
-  const rsp = await fetch(path)
-  const json = (await rsp.json()) as T & {error?: string}
-  if (!rsp.ok) throw new Error(json.error ?? `HTTP ${rsp.status}`)
-  return json
-}
-
-async function post<T>(path: string, body: unknown): Promise<T> {
-  const rsp = await fetch(path, {
-    body: JSON.stringify(body),
-    headers: {'Content-Type': 'application/json'},
-    method: 'POST',
-  })
-  const json = (await rsp.json()) as T & {error?: string}
-  if (!rsp.ok) throw new Error(json.error ?? `HTTP ${rsp.status}`)
-  return json
-}
-
 const toast = (text: string): void => {
   try {
     showToast(text)
@@ -51,274 +68,447 @@ const toast = (text: string): void => {
   }
 }
 
-/** "2026-12-11" → "Fri 11 Dec". */
-const short = (d: string): string =>
-  new Date(`${d}T00:00:00Z`).toLocaleDateString('en-GB', {
-    day: 'numeric',
-    month: 'short',
-    timeZone: 'UTC',
-    weekday: 'short',
-  })
-
-let init: InitRsp
-type Tab = 'day' | 'movies' | 'admin'
-let tab: Tab = 'day'
-let date = ''
-
-/* ---------------- tooltip ---------------- */
-const tip = $('tip')
-function hover(el: Element, text: string): void {
-  el.addEventListener('pointermove', e => {
-    const ev = e as PointerEvent
-    tip.textContent = text
-    tip.style.display = 'block'
-    const x = Math.min(ev.clientX + 12, window.innerWidth - tip.offsetWidth - 4)
-    tip.style.left = `${x}px`
-    tip.style.top = `${ev.clientY + 12}px`
-  })
-  el.addEventListener('pointerleave', () => {
-    tip.style.display = 'none'
-  })
+async function call<T>(path: string, body?: unknown): Promise<T> {
+  const rsp = await fetch(
+    path,
+    body === undefined
+      ? undefined
+      : {
+          body: JSON.stringify(body),
+          headers: {'Content-Type': 'application/json'},
+          method: 'POST',
+        },
+  )
+  const json = (await rsp.json()) as T & {error?: string}
+  if (!rsp.ok) throw new Error(json.error ?? `HTTP ${rsp.status}`)
+  return json
 }
 
-/* ---------------- tabs ---------------- */
-function drawTabs(): void {
-  const tabs: [Tab, string][] = [
-    ['day', 'By date'],
-    ['movies', 'Movies'],
+/** "▲12%" / "▼8%" in its colour; '' when unknown. */
+function change(p: number | null): string {
+  if (p == null || !Number.isFinite(p)) return ''
+  const n = Math.round(p)
+  return n >= 0
+    ? `<span class="up">▲${n}%</span>`
+    : `<span class="down">▼${Math.abs(n)}%</span>`
+}
+
+/** ISO time → "4:01 PM" in IST. */
+function clock(iso: string): string {
+  const t = new Date(Date.parse(iso) + 5.5 * 3600_000)
+  const h = t.getUTCHours()
+  return `${h % 12 || 12}:${String(t.getUTCMinutes()).padStart(2, '0')} ${h < 12 ? 'AM' : 'PM'}`
+}
+
+/**
+ * Items joined by " · " that fit in `lines` lines of the element's width; the
+ * rest become "+N". A line only breaks after a "·", never inside an item.
+ */
+function fitList(el: HTMLElement, items: string[], lines = 2): string[] {
+  const width = el.clientWidth || 340
+  const ctx = document.createElement('canvas').getContext('2d')
+  if (!ctx) return items
+  const cs = getComputedStyle(el)
+  ctx.font = `${cs.fontWeight} ${cs.fontSize} ${cs.fontFamily}`
+  const w = (t: string): number => ctx.measureText(t).width
+  const lineCount = (toks: string[]): number => {
+    let n = 1
+    let x = 0
+    for (const t of toks) {
+      const tw = w(t)
+      const add = x === 0 ? tw : 4 + tw
+      if (x > 0 && x + add > width) {
+        n++
+        x = tw
+      } else x += add
+    }
+    return n
+  }
+  const build = (k: number): string[] => {
+    const shown = items
+      .slice(0, k)
+      .map((s, i) => (i < k - 1 || k < items.length ? `${s} ·` : s))
+    return k < items.length ? [...shown, `+${items.length - k}`] : shown
+  }
+  let k = 0
+  while (k < items.length && lineCount(build(k + 1)) <= lines) k++
+  return build(k)
+}
+
+/** Nice 1-2-5 step for about `n` ticks (the d3.ticks rule). */
+function niceStep(max: number, n: number): number {
+  const raw = max / n
+  const p = 10 ** Math.floor(Math.log10(raw))
+  const r = raw / p
+  return (r >= 5 ? 10 : r >= 2 ? 5 : r >= 1 ? 2 : 1) * p
+}
+
+/* ---------------- state ---------------- */
+
+type Tab = 'dash' | 'today' | 'admin'
+let init: InitRsp
+let tab: Tab = 'dash'
+let date = ''
+let movie: string | null = null
+let adminPage = 0
+let adminNames: AdminName[] = []
+const adminSel = new Set<string>()
+
+const footer = (): string =>
+  init.updated
+    ? `<footer>Updated ${clock(init.updated)} · Next ${init.next} IST</footer>`
+    : '<footer>Waiting for the first update</footer>'
+
+function tabs(): string {
+  const list: [Tab, string, string][] = [
+    ['dash', ICON.dash, 'Dashboard'],
+    ['today', ICON.ticket, 'Today'],
   ]
-  if (init.me.isMod) tabs.push(['admin', 'Admin'])
-  $('tabs').innerHTML = tabs
+  if (init.me.isMod) list.push(['admin', ICON.shield, 'Admin'])
+  return `<nav class="tabs" role="tablist">${list
     .map(
-      ([k, label]) =>
-        `<button data-tab="${k}" aria-selected="${tab === k}">${label}</button>`,
+      ([k, icon, label]) =>
+        `<button role="tab" data-tab="${k}" aria-selected="${tab === k}">${icon}${label}</button>`,
     )
-    .join('')
-  for (const b of $('tabs').querySelectorAll<HTMLButtonElement>('button'))
+    .join('')}</nav>`
+}
+
+const dateRow = (): string =>
+  `<div class="dates">${init.dates
+    .map(c => {
+      const [wd, dd] = chipParts(c.date)
+      return `<button data-date="${c.date}" class="${c.adv ? 'adv' : ''}" aria-pressed="${c.date === date}" title="${c.label}"><span>${wd}</span><b>${dd}</b></button>`
+    })
+    .join('')}</div>`
+
+function wireTop(): void {
+  for (const b of app.querySelectorAll<HTMLButtonElement>('.tabs button'))
     b.onclick = () => {
       tab = b.dataset.tab as Tab
-      drawTabs()
-      void show()
+      movie = null
+      void draw()
+    }
+  for (const b of app.querySelectorAll<HTMLButtonElement>('.dates button'))
+    b.onclick = () => {
+      date = b.dataset.date ?? date
+      void draw()
     }
 }
 
-async function show(): Promise<void> {
-  tip.style.display = 'none'
-  try {
-    if (tab === 'day') await showDay()
-    else if (tab === 'movies') await showMovies()
-    else await showAdmin()
-  } catch (err) {
-    $('main').innerHTML =
-      `<div class="empty">Could not load: ${esc(err instanceof Error ? err.message : String(err))}</div>`
-  }
+function fail(err: unknown): void {
+  app.innerHTML = `<div class="empty">Could not load: ${esc(err instanceof Error ? err.message : String(err))}</div>`
 }
 
-/* ---------------- by date ---------------- */
-async function showDay(): Promise<void> {
-  if (!init.dates.length) {
-    $('main').innerHTML =
-      '<div class="empty">No data yet. A mod sets the live post ID in the app settings.</div>'
-    return
-  }
-  const day = await get<DayRsp>(`${Endpoint.Day}?d=${date}`)
-  const max = day.rows[0]?.gross ?? 1
-  const label = (d: string): string =>
-    d === init.today ? 'Today' : d > init.today ? `${short(d)} (adv)` : short(d)
-  // newest dates first; the strip scrolls sideways
-  const chips = init.dates
-    .slice(0, 30)
-    .map(
-      d =>
-        `<button class="chip" data-d="${d}" aria-pressed="${d === date}">${label(d)}</button>`,
-    )
-    .join('')
-  const t = day.total
-  $('main').innerHTML = `
-    <div class="chips">${chips}</div>
-    <div class="tiles">
-      <div class="tile"><b>${inr(t.gross)}</b><span>Total gross</span></div>
-      <div class="tile"><b>${count(t.shows)}</b><span>Shows</span></div>
-      <div class="tile"><b>${count(t.booked)}</b><span>Tickets</span></div>
-      <div class="tile"><b>${t.occ.toFixed(1)}%</b><span>Occupancy</span></div>
-    </div>
-    <div id="rows">${
-      day.rows
-        .map(
-          (r, i) => `
-      <div class="row" data-i="${i}">
-        <span class="name">${i + 1}. ${esc(r.name)}</span><span class="val">${inr(r.gross)}</span>
-        <div class="track"><div class="fill" style="width:${((r.gross / max) * 100).toFixed(1)}%"></div></div>
-        <span class="meta">D${r.dn} · ${count(r.shows)} shows · ${count(r.booked)} tickets · ${r.occ.toFixed(1)}%</span>
-      </div>`,
-        )
-        .join('') || '<div class="empty">No movies on this date</div>'
-    }</div>
-    <div class="note">${date > init.today ? 'Advance booking: will change until the day ends. ' : ''}Estimates from online booking; only movies in 15+ cinemas with 30+ shows.</div>`
-  for (const c of $('main').querySelectorAll<HTMLButtonElement>('.chip'))
-    c.onclick = () => {
-      date = c.dataset.d ?? date
-      void show()
-    }
-  for (const el of $('main').querySelectorAll<HTMLElement>('.row')) {
-    const r = day.rows[Number(el.dataset.i)]
-    if (!r) continue
-    hover(el, `${r.name}: ${inr(r.gross)} · ${r.occ.toFixed(1)}% full`)
-    el.onclick = () => void showMovie(r.name)
-  }
-}
+/* ---------------- Dashboard ---------------- */
 
-/* ---------------- movies ---------------- */
-async function showMovies(): Promise<void> {
-  const {movies} = await get<MoviesRsp>(Endpoint.Movies)
-  $('main').innerHTML = movies.length
-    ? `<table><thead><tr><th>Movie</th><th class="n">Days</th><th class="n">Gross to date</th></tr></thead><tbody>${movies
-        .map(
-          (m, i) =>
-            `<tr class="row-m" data-i="${i}" style="cursor:pointer"><td>${m.following ? '🔔 ' : ''}${esc(m.name)}<div class="sub">${short(m.first)} – ${short(m.last)}</div></td><td class="n">${m.days}</td><td class="n">${inr(m.gross)}</td></tr>`,
-        )
-        .join('')}</tbody></table>
-      <div class="note">Gross to date adds up the tracked days, so it is lower than the real total. Tap a movie for its chart.</div>`
-    : '<div class="empty">No movies yet</div>'
-  for (const tr of $('main').querySelectorAll<HTMLElement>('.row-m')) {
-    const m = movies[Number(tr.dataset.i)]
-    if (m) tr.onclick = () => void showMovie(m.name)
-  }
-}
-
-/** Daily gross bars; advance booking days drawn hollow. */
-function chart(days: MovieRsp['days']): string {
-  const W = 320
-  const H = 180
-  const top = 10
-  const base = H - 22
-  const n = days.length
-  const max = Math.max(...days.map(d => d.gross), 1)
-  const slot = W / Math.max(n, 1)
-  const bw = Math.max(2, Math.min(28, slot - 2)) // 2px gap between bars
-  const every = Math.ceil(n / 8) // label at most 8 dates
-  const bars = days
-    .map((d, i) => {
-      const h = Math.max(1, ((base - top) * d.gross) / max)
-      const x = i * slot + (slot - bw) / 2
-      const adv = d.date > init.today
-      const lbl =
-        i % every === 0
-          ? `<text x="${x + bw / 2}" y="${H - 6}" text-anchor="middle">D${d.dn}</text>`
+async function drawDash(): Promise<void> {
+  const d = await call<DashRsp>(`${Endpoint.Dash}?d=${date}`)
+  const max = Math.max(
+    ...d.chart.map(c => Math.max(c.gross, c.lastWeek ?? 0)),
+    1,
+  )
+  const cols = d.chart
+    .map(c => {
+      const cls = c.adv ? 'adv' : c.date === init.today ? 'today' : ''
+      const lw =
+        c.lastWeek != null
+          ? `<div class="lw" style="bottom:${(c.lastWeek / max) * 100}%"></div>`
           : ''
-      return `<rect class="${adv ? 'adv' : 'b'}" data-i="${i}" x="${x}" y="${base - h}" width="${bw}" height="${h}" rx="2"/>${lbl}`
+      return `<div class="col" title="${postDate(c.date)}: ${inr(c.gross)}${c.adv ? ' advance' : ''}"><div class="bar ${cls}" style="height:${(c.gross / max) * 100}%"></div>${lw}</div>`
     })
     .join('')
-  return `<svg class="chart" viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" role="img" aria-label="Daily gross">
-    <line x1="0" x2="${W}" y1="${base}" y2="${base}"/>${bars}</svg>`
+  const dots = d.chart
+    .map(c => `<span>${c.release ? '<i class="dot"></i>' : ''}</span>`)
+    .join('')
+  const at = (i: number): string => {
+    const x = d.chart.at(i)?.date
+    return x ? postDate(x) : ''
+  }
+  app.innerHTML = `${tabs()}${dateRow()}
+    <section class="card">
+      <span class="mute" style="font-size:12px">${postDate(d.date)} · ${d.movies} movies</span>
+      <span class="big num">${inr(d.gross)}</span>
+      <div class="meter"><div class="track"><i style="width:${Math.min(d.occ, 100).toFixed(1)}%"></i></div><b class="num" style="font-size:12px">${d.occ.toFixed(1)}%</b></div>
+      <span style="font-size:13px">${count(d.shows)} shows · ${count(d.booked)} bookings${d.change == null ? '' : ` · ${change(d.change)}`}</span>
+    </section>
+    <section class="chart">
+      <div class="legend"><span>Last 14 days</span><span class="keys"><span><i class="sw" style="height:2px;width:12px;background:var(--blue)"></i>Last week</span><span><i class="dot"></i>Release</span><span><i style="width:12px;border-top:1px dashed var(--mute)"></i>Avg ${inr(d.avg)}</span></span></div>
+      <div class="plot" style="gap:3px">${cols}<div class="avg" title="14-day average" style="bottom:${(d.avg / max) * 100}%"></div></div>
+      <div class="dots" style="gap:3px;height:6px">${dots}</div>
+      <div class="xaxis"><span>${at(0)}</span><span>${at(7)}</span><span>${at(-1)}</span></div>
+    </section>
+    ${footer()}`
+  wireTop()
 }
 
-async function showMovie(name: string): Promise<void> {
-  tip.style.display = 'none'
-  const m = await get<MovieRsp>(
+/* ---------------- Today ---------------- */
+
+async function drawToday(): Promise<void> {
+  const t = await call<TodayRsp>(`${Endpoint.Today}?d=${date}`)
+  const rows = t.top
+    .map(
+      r => `<a class="row" data-movie="${esc(r.name)}">
+        <div class="l1"><span class="name"><span class="faint" style="font-weight:500">${r.rank}</span> ${esc(r.name)} <span class="faint" style="font-weight:400;font-size:11px">(D${r.dn})</span></span><b class="num">${inr(r.gross)}</b></div>
+        <div class="meter"><div class="track thin"><i style="width:${Math.min(r.occ, 100).toFixed(1)}%"></i></div><span class="pct num">${r.occ.toFixed(r.occ < 10 ? 2 : 1)}%</span></div>
+        <div class="l3">${count(r.shows)} shows · ${count(r.booked)} bookings${r.change == null ? '' : ` · ${change(r.change)}`}</div>
+      </a>`,
+    )
+    .join('')
+  app.innerHTML = `${tabs()}${dateRow()}
+    ${t.top.length ? `<section class="rows">${rows}</section>` : '<div class="empty">No movies on this date</div>'}
+    <p class="rest" id="rest"></p>
+    ${footer()}`
+  const rest = document.getElementById('rest') as HTMLElement
+  if (!t.rest.length) rest.remove()
+  else
+    rest.innerHTML = fitList(rest, t.rest)
+      .map(s => {
+        if (/^\+\d+$/.test(s)) return `<span class="more">${s}</span>`
+        const name = s.replace(/ ·$/, '')
+        return `<span><a data-movie="${esc(name)}">${esc(name)}</a>${s.endsWith(' ·') ? ' ·' : ''}</span>`
+      })
+      .join('')
+  for (const el of app.querySelectorAll<HTMLElement>('[data-movie]'))
+    el.onclick = () => {
+      movie = el.dataset.movie ?? null
+      void draw()
+    }
+  wireTop()
+}
+
+/* ---------------- Movie page ---------------- */
+
+async function drawMovie(name: string): Promise<void> {
+  const m = await call<MovieRsp>(
     `${Endpoint.Movie}?n=${encodeURIComponent(name)}`,
   )
-  const last = m.days.filter(d => d.date <= init.today).at(-1)
-  const best = [...m.days].sort((a, b) => b.gross - a.gross)[0]
-  $('main').innerHTML = `
-    <button class="back" id="back">‹ Back</button>
-    <div class="bar-head"><h1>${esc(m.name)}</h1>
-      <button class="follow" id="follow" aria-pressed="${m.following}">${m.following ? '🔔 Following' : 'Follow'}</button></div>
-    <div class="tiles">
-      <div class="tile"><b>${inr(last?.total ?? 0)}</b><span>Gross to date</span></div>
-      <div class="tile"><b>${best ? inr(best.gross) : '–'}</b><span>Best day${best ? ` (D${best.dn})` : ''}</span></div>
-      <div class="tile"><b>${m.days.length}</b><span>Days tracked</span></div>
+  const n = m.days.length
+  const max = Math.max(...m.days.map(d => d.gross), 1)
+  const step = niceStep(max, 4)
+  const top = Math.ceil(max / step) * step
+  const ticks: number[] = []
+  for (let v = step; v <= top * 1.0001; v += step) ticks.push(v)
+  const gap = n > 70 ? 0 : n > 30 ? 1 : n > 15 ? 2 : 4
+  const every = n <= 10 ? 1 : n <= 20 ? 3 : n <= 35 ? 5 : n <= 70 ? 10 : 20
+  const bars = m.days
+    .map(d => {
+      const h = (d.gross / top) * 100
+      if (d.advance)
+        return `<div class="mcol" title="D${d.dn}: ${inr(d.gross)} advance"><div class="mbar tomorrow" style="height:${h}%"><div class="live" style="flex:1"></div></div></div>`
+      const adv = Math.min(d.adv, d.gross)
+      const live = d.gross - adv
+      // fuller shows: solid; emptier: faded
+      const op = Math.max(0.35, Math.min(1, 0.35 + d.occ / 50))
+      const split = adv
+        ? ` · Advance ${Math.round((adv / d.gross) * 100)}%, live ${Math.round((live / d.gross) * 100)}%`
+        : ''
+      return `<div class="mcol" title="D${d.dn}: ${inr(d.gross)}${split} · Occupancy ${d.occ.toFixed(1)}%"><div class="mbar" style="height:${h}%;opacity:${op}"><div class="live" style="flex:${adv ? live : 1}"></div>${adv ? `<div class="advp" style="flex:${adv}"></div>` : ''}</div></div>`
+    })
+    .join('')
+  const grid = ticks
+    .map(v => `<div class="grid" style="bottom:${(v / top) * 100}%"></div>`)
+    .join('')
+  const ylab = ticks
+    .map(v => `<span style="bottom:${(v / top) * 100}%">${inr(v)}</span>`)
+    .join('')
+  const x = m.days
+    .map(
+      (d, i) =>
+        `<span>${i === 0 || (i + 1) % every === 0 ? `D${d.dn}` : ''}</span>`,
+    )
+    .join('')
+  const a = m.alerts
+  app.innerHTML = `
+    <div class="head">
+      <button class="chev" id="back" aria-label="Back to Today" title="Back">${ICON.back}</button>
+      <h1>${esc(m.name)}</h1>
+      <button class="icon${a.on ? ' on' : ''}${a.count ? ' count' : ''}" id="bell" aria-pressed="${a.on}" title="${a.on ? 'Stop alerts' : `Get alerts · Alerts every ${inr(STEP)}`}${a.count ? ` · ${a.count} tracking` : ''}" aria-label="${a.on ? 'Stop alerts' : 'Get alerts'}">${a.on ? ICON.bellOn : ICON.bell}${a.count ? `<span class="num">${a.count}</span>` : ''}</button>
     </div>
-    <div class="sub">Gross per day</div>
-    ${chart(m.days)}
-    <table><thead><tr><th>Date</th><th class="n">Shows</th><th class="n">Occ.</th><th class="n">Gross</th><th class="n">Total</th></tr></thead><tbody>${[
-      ...m.days,
-    ]
-      .reverse()
-      .map(
-        d =>
-          `<tr><td>D${d.dn} ${short(d.date)}${d.date > init.today ? ' (adv)' : ''}</td><td class="n">${count(d.shows)}</td><td class="n">${d.occ.toFixed(1)}%</td><td class="n">${inr(d.gross)}</td><td class="n">${d.date > init.today ? '' : inr(d.total)}</td></tr>`,
-      )
-      .join('')}</tbody></table>
-    <div class="note">Follow to get a message when the gross to date passes ₹1Cr, ₹5Cr, ₹10Cr, ₹25Cr…</div>`
-  for (const r of $('main').querySelectorAll<SVGRectElement>('rect')) {
-    const d = m.days[Number(r.dataset.i)]
-    if (d)
-      hover(
-        r,
-        `D${d.dn} ${short(d.date)}: ${inr(d.gross)} · ${count(d.shows)} shows · ${d.occ.toFixed(1)}%`,
-      )
+    <div class="tiles">
+      <div class="tile"><b class="num">${inr(m.total)}</b><span>Total</span></div>
+      <div class="tile"><b class="num">${m.peak ? inr(m.peak.gross) : '–'}</b><span>Peak${m.peak ? ` (D${m.peak.dn})` : ''}</span></div>
+      ${m.advance ? `<div class="tile"><b class="num">${inr(m.advance.gross)}</b><span>D${m.advance.dn} advance</span></div>` : ''}
+    </div>
+    <section class="chart">
+      <div class="legend" style="justify-content:flex-end"><span style="font-size:11px">Gross per day</span><span class="keys" style="font-size:10px"><span><i class="sw" style="background:var(--amber-dim)"></i>Advance</span><span><i class="sw" style="background:var(--amber)"></i>Live</span></span></div>
+      <div class="mplot"><div class="yaxis">${ylab}</div><div class="mbars" id="mbars" style="gap:${gap}px">${grid}${bars}</div></div>
+      <div class="axisrow"><span></span><div class="mlabels" id="mlabels"></div></div>
+      <div class="axisrow"><span></span><div class="mx" style="gap:${gap}px">${x}</div></div>
+      <p class="rest" id="weeks"></p>
+    </section>
+    ${footer()}`
+  drawMilestones(m, gap)
+  const weeksEl = document.getElementById('weeks') as HTMLElement
+  weeksEl.innerHTML = fitList(
+    weeksEl,
+    m.weeks.map((v, i) => `W${i + 1} ~ ${inr(v)}`),
+  )
+    .map(
+      (s, i) =>
+        `<span${/^\+\d+$/.test(s) ? ' class="more"' : i === 0 ? ' style="color:var(--ink)"' : ''}>${esc(s)}</span>`,
+    )
+    .join('')
+  ;(document.getElementById('back') as HTMLButtonElement).onclick = () => {
+    movie = null
+    void draw()
   }
-  $('back').onclick = () => void show()
-  $('follow').onclick = async () => {
-    if (!init.me.username) return toast('Log in to follow')
+  const bell = document.getElementById('bell') as HTMLButtonElement
+  bell.onclick = async () => {
+    if (!init.me.username) return toast('Log in to get alerts')
+    bell.disabled = true
     try {
-      const rsp = await post<FollowRsp>(Endpoint.Follow, {
-        name: m.name,
-        on: !m.following,
-      })
-      if ('following' in rsp)
-        toast(m.following ? 'Alerts off' : `Alerts on for ${m.name}`)
-      await showMovie(name)
+      const r = await call<AlertRsp>(Endpoint.Alert, {name: m.name, on: !a.on})
+      toast(
+        'error' in r
+          ? r.error
+          : r.on
+            ? `Alerts every ${inr(STEP)}`
+            : 'Alerts off',
+      )
     } catch (err) {
-      toast(err instanceof Error ? err.message : 'Failed')
+      console.error(err)
+      toast('Couldn’t save, try again')
     }
+    await draw()
   }
 }
 
-/* ---------------- admin ---------------- */
-async function showAdmin(): Promise<void> {
-  const rsp = await get<AdminRsp>(Endpoint.Admin)
-  if (!('names' in rsp)) throw new Error(rsp.error)
-  drawAdmin(rsp.names)
+/**
+ * Milestones (every ₹10Cr step reached): a dashed line through the chart and a
+ * label under it. Placed right to left so the latest always shows; a step whose
+ * label would touch another (or the edge) is left out, line and label.
+ */
+function drawMilestones(m: MovieRsp, gap: number): void {
+  const plot = document.getElementById('mbars') as HTMLElement
+  const labels = document.getElementById('mlabels') as HTMLElement
+  const n = m.days.length
+  const W = plot.clientWidth || 300
+  const ctx = document.createElement('canvas').getContext('2d')
+  if (ctx) ctx.font = `700 9px ${getComputedStyle(document.body).fontFamily}`
+  let nextLeft = Number.POSITIVE_INFINITY
+  for (const s of [...m.milestones].reverse()) {
+    const i = m.days.findIndex(d => d.dn === s.dn && !d.advance)
+    if (i < 0) continue
+    const frac = (i + 0.5) / n
+    const cx = frac * W + (frac * gap - gap / 2)
+    const w = Math.max(
+      ctx?.measureText(s.label).width ?? 0,
+      s.label.length * 6.5,
+    )
+    const left = frac < 0.05 ? cx : frac > 0.95 ? cx - w : cx - w / 2
+    if (left < 0 || left + w > W || left + w > nextLeft - 8) continue
+    nextLeft = left
+    plot.insertAdjacentHTML(
+      'beforeend',
+      `<div class="ms" style="left:${cx}px" title="D${s.dn}: total ${esc(s.label)}"></div>`,
+    )
+    labels.insertAdjacentHTML(
+      'beforeend',
+      `<span style="left:${left}px">${esc(s.label)}</span>`,
+    )
+  }
 }
 
-function drawAdmin(names: RawName[]): void {
-  $('main').innerHTML = `
-    <div class="note" style="margin:0 0 8px">Every name the live post has shown. <b>Show as</b> merges names into one movie (e.g. Annamalai 1993 → Annamalai). <b>Hide</b> keeps it out of the charts, alerts and daily post.</div>
-    <table class="admin"><thead><tr><th>Name in post</th><th>Show as</th><th>Hide</th><th></th></tr></thead><tbody>${names
-      .map(
-        (n, i) =>
-          `<tr data-i="${i}"><td>${esc(n.raw)}<div class="sub">${short(n.first)} – ${short(n.last)}</div></td><td><input type="text" value="${esc(n.group)}" placeholder="${esc(n.raw)}"></td><td><input type="checkbox" ${n.hidden ? 'checked' : ''}></td><td><button class="chip">Save</button></td></tr>`,
-      )
-      .join('')}</tbody></table>`
-  for (const tr of $('main').querySelectorAll<HTMLElement>('tr[data-i]')) {
-    const n = names[Number(tr.dataset.i)]
-    const btn = tr.querySelector('button')
-    if (!n || !btn) continue
-    btn.onclick = async () => {
-      const group = tr.querySelector<HTMLInputElement>('input[type=text]')
-      const hide = tr.querySelector<HTMLInputElement>('input[type=checkbox]')
-      try {
-        const r = await post<AdminRsp>(Endpoint.AdminSet, {
-          group: group?.value ?? '',
-          hidden: !!hide?.checked,
-          raw: n.raw,
-        })
-        if ('names' in r) drawAdmin(r.names)
-        toast('Saved')
-      } catch (err) {
-        toast(err instanceof Error ? err.message : 'Failed')
-      }
+/* ---------------- Admin ---------------- */
+
+function drawAdmin(): void {
+  const pages = Math.max(1, Math.ceil(adminNames.length / ADMIN_PAGE))
+  adminPage = Math.min(adminPage, pages - 1)
+  const page = adminNames.slice(
+    adminPage * ADMIN_PAGE,
+    adminPage * ADMIN_PAGE + ADMIN_PAGE,
+  )
+  const picked = adminNames.filter(n => adminSel.has(n.name))
+  const unhide = picked.length > 0 && picked.every(n => n.hidden)
+  const on = picked.length ? ' on' : ''
+  const off = picked.length ? '' : 'disabled'
+  const rows = page
+    .map(
+      n =>
+        `<label class="${n.hidden ? 'hidden' : ''}"><input type="checkbox" data-name="${esc(n.name)}" ${adminSel.has(n.name) ? 'checked' : ''}><span class="n">${esc(n.name)}${n.hidden ? `<span class="mute">${ICON.eyeOff}</span>` : ''}${n.pinned ? `<span style="color:var(--amber)">${ICON.pin}</span>` : ''}</span></label>`,
+    )
+    .join('')
+  app.innerHTML = `${tabs()}
+    <div class="bar2"><span>Last 14 days${picked.length ? ` · <b style="color:var(--ink)">${picked.length}</b> selected` : ''}</span>
+      <span class="acts">
+        <button class="icon${on}" id="pin" title="Pin or unpin selected" aria-label="Pin or unpin selected" ${off}>${ICON.pin}</button>
+        <button class="icon${on}" id="hide" title="${unhide ? 'Unhide' : 'Hide'} selected" aria-label="${unhide ? 'Unhide' : 'Hide'} selected" ${off}>${unhide ? ICON.eye : ICON.eyeOff}</button>
+      </span></div>
+    ${adminNames.length ? `<div class="list">${rows}</div>` : '<div class="empty">No movies in the last 14 days</div>'}
+    <div class="pager" style="visibility:${pages > 1 ? 'visible' : 'hidden'}">
+      <button class="chev" id="prev" aria-label="Previous page" title="Previous page" ${adminPage ? '' : 'disabled'}>${ICON.prev}</button>
+      <span aria-live="polite">${adminPage + 1} / ${pages}</span>
+      <button class="chev" id="next" aria-label="Next page" title="Next page" ${adminPage < pages - 1 ? '' : 'disabled'}>${ICON.next}</button>
+    </div>`
+  wireTop()
+  for (const cb of app.querySelectorAll<HTMLInputElement>('.list input'))
+    cb.onchange = () => {
+      const n = cb.dataset.name ?? ''
+      if (cb.checked) adminSel.add(n)
+      else adminSel.delete(n)
+      drawAdmin()
     }
+  const act = (kind: 'pin' | 'hide') => async (): Promise<void> => {
+    try {
+      const r = await call<AdminRsp>(Endpoint.AdminAct, {
+        act: kind,
+        names: [...adminSel],
+      })
+      if ('error' in r) throw new Error(r.error)
+      adminNames = r.names
+      adminSel.clear()
+    } catch (err) {
+      console.error(err)
+      toast('Couldn’t save, try again')
+    }
+    drawAdmin()
+  }
+  ;(document.getElementById('pin') as HTMLButtonElement).onclick = act('pin')
+  ;(document.getElementById('hide') as HTMLButtonElement).onclick = act('hide')
+  ;(document.getElementById('prev') as HTMLButtonElement).onclick = () => {
+    adminPage--
+    drawAdmin()
+  }
+  ;(document.getElementById('next') as HTMLButtonElement).onclick = () => {
+    adminPage++
+    drawAdmin()
   }
 }
 
 /* ---------------- start ---------------- */
+
+async function draw(): Promise<void> {
+  try {
+    if (movie) await drawMovie(movie)
+    else if (tab === 'dash') await drawDash()
+    else if (tab === 'today') await drawToday()
+    else {
+      const r = await call<AdminRsp>(Endpoint.Admin)
+      if ('error' in r) throw new Error(r.error)
+      adminNames = r.names
+      drawAdmin()
+    }
+  } catch (err) {
+    fail(err)
+  }
+}
+
 async function start(): Promise<void> {
   try {
-    init = await get<InitRsp>(Endpoint.Init)
+    init = await call<InitRsp>(Endpoint.Init)
   } catch (err) {
-    $('main').innerHTML =
-      `<div class="empty">Could not load: ${esc(err instanceof Error ? err.message : String(err))}</div>`
+    return fail(err)
+  }
+  if (!init.dates.length) {
+    app.innerHTML =
+      '<div class="empty">No data yet. A mod sets the live post ID in the app settings.</div>'
     return
   }
-  $('updated').textContent = init.updated
-    ? `Updated ${new Date(init.updated).toLocaleString('en-IN', {day: 'numeric', hour: 'numeric', minute: '2-digit', month: 'short', timeZone: 'Asia/Kolkata'})} IST`
-    : 'Waiting for the first update'
-  date = init.dates.includes(init.today) ? init.today : (init.dates[0] ?? '')
-  drawTabs()
-  await show()
+  date =
+    init.dates.find(c => c.date === init.today)?.date ??
+    init.dates.at(-1)?.date ??
+    init.today
+  await draw()
 }
 
 void start()

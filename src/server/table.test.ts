@@ -1,7 +1,15 @@
 import assert from 'node:assert/strict'
 import {test} from 'node:test'
-import {count, inr} from '../shared/api.ts'
-import {parseAmount, parseDay, parseLive, postId} from './table.ts'
+import {count, inr, postDate} from '../shared/api.ts'
+import {
+  addDays,
+  istHour,
+  parseAmount,
+  parseDay,
+  parseFinal,
+  parseLive,
+  postId,
+} from './table.ts'
 
 const POST = `last updated at 2026-12-10T16:01:06+05:30
 
@@ -13,7 +21,7 @@ const POST = `last updated at 2026-12-10T16:01:06+05:30
 | Broken | ?? | 1 | 1 | 1 |
 `
 
-test('amounts', () => {
+test('amounts and formats', () => {
   assert.equal(parseAmount('1.4L'), 140000)
   assert.equal(parseAmount('₹3.9Cr'), 39000000)
   assert.equal(parseAmount('967'), 967)
@@ -22,6 +30,10 @@ test('amounts', () => {
   assert.equal(inr(39000000), '₹3.9Cr')
   assert.equal(inr(510000), '₹5.1L')
   assert.equal(count(46000), '46K')
+  assert.equal(postDate('2026-12-11'), 'Dec11Fri')
+  assert.equal(addDays('2026-12-31', 1), '2027-01-01')
+  assert.equal(istHour('2026-12-10T16:01:06+05:30'), 16)
+  assert.equal(istHour('2026-12-10T00:01:00+05:30'), 0)
 })
 
 test('day and year', () => {
@@ -34,16 +46,37 @@ test('live post', () => {
   const t = parseLive(POST)
   assert.equal(t.updated, '2026-12-10T16:01:06+05:30')
   assert.equal(t.rows.length, 3)
-  assert.deepEqual(t.rows[0], {
-    booked: 140000,
-    date: '2026-12-17',
-    dn: 1,
-    gross: 39000000,
-    occ: 46.64,
-    raw: 'AvengersDoomsday',
-    shows: 1000,
-  })
+  const r = t.rows[0]
+  assert.equal(r?.raw, 'AvengersDoomsday')
+  assert.equal(r?.date, '2026-12-17')
+  assert.equal(r?.dn, 1)
+  assert.equal(r?.booked, 140000)
+  assert.equal(r?.occ, 46.64)
+  assert.equal(r?.gross, 39000000)
+  assert.ok(r?.line.startsWith('| [AvengersDoomsday]'))
   assert.equal(t.rows[2]?.date, '2026-12-11')
+})
+
+test('nightly gross post', () => {
+  const body = `last updated at 2026-12-11T00:05:00+05:30
+
+| Movie | Shows | Occupancy↓ | Gross |
+| :- | -: | -: | -: |
+| [Mayan](https://github.com/x/tree/main/Mayan) D8 | 1.3K | 52K(14.2%) | ₹91L |
+| [Pinnale](https://github.com/x/tree/main/Pinnale) D1 | 240 | 2.8K(5.9%) | ₹4.6L |`
+  const f = parseFinal('#Kerala #BoxOffice Dec10Thu #Mayan #Pinnale', body)
+  assert.equal(f?.date, '2026-12-10')
+  assert.deepEqual(f?.rows[0], {
+    booked: 52000,
+    gross: 9100000,
+    occ: 14.2,
+    raw: 'Mayan',
+    shows: 1300,
+  })
+  assert.equal(f?.rows[1]?.raw, 'Pinnale')
+  // the live table (has a Date column) and other posts are not final numbers
+  assert.equal(parseFinal('#Kerala #BoxOffice Dec10Thu', POST), null)
+  assert.equal(parseFinal('Some other post', body), null)
 })
 
 test('post id', () => {

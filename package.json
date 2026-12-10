@@ -1,9 +1,9 @@
 {
   "author": "HedCET",
   "bugs": {
-    "url": "https://github.com/hedcet/kerala_boxoffice/issues"
+    "url": "https://github.com/hedcet/kerala-boxoffice-tracker/issues"
   },
-  "description": "Kerala box office: daily advance booking post, charts and gross alerts for Reddit communities",
+  "description": "KeralaBoxOffice Tracker: live box office charts, daily advance booking post and gross alerts for r/kerala_boxoffice (private Devvit app)",
   "devDependencies": {
     "@biomejs/biome": "2.6.4",
     "@devvit/web": "0.15.3",
@@ -15,6 +15,7 @@
   "engines": {
     "node": ">=24.0.0"
   },
+  "homepage": "https://github.com/hedcet/kerala-boxoffice-tracker",
   "keywords": [
     "reddit",
     "devvit",
@@ -27,7 +28,7 @@
   "private": true,
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/hedcet/kerala_boxoffice.git"
+    "url": "git+https://github.com/hedcet/kerala-boxoffice-tracker.git"
   },
   "scripts": {
     "build": "npm run build:client -- --metafile=dist/client.meta.json --minify && npm run build:server -- --metafile=dist/server.meta.json --minify",
@@ -44,5 +45,5 @@
     "watch": "sh -c 'trap \"kill 0\" exit; npm run build:client -- --watch=forever& npm run build:server -- --watch=forever& wait' --"
   },
   "type": "module",
-  "version": "0.1.0"
+  "version": "1.0.0"
 }

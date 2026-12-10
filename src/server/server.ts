@@ -3,30 +3,55 @@ import {reddit, redis, settings} from '@devvit/web/server'
 import type {PartialJsonValue, UiResponse} from '@devvit/web/shared'
 import {
   type AdminReq,
+  type AlertReq,
+  APP_NAME,
   Endpoint,
   EndpointMethod,
-  type FollowReq,
+  type InitRsp,
   type MeRsp,
   type MovieRsp,
-  type MoviesRsp,
 } from '../shared/api.ts'
-import {isMidnightUpdate, postDaily} from './daily.ts'
+import {postDaily} from './daily.ts'
 import {
-  dates,
-  dayView,
-  grossToDate,
+  adminNames,
+  chips,
+  claim,
+  dash,
+  importFinals,
   lastUpdated,
-  movieHistory,
-  rawNames,
+  milestones,
+  movieDays,
+  saveFinal,
   saveLive,
-  setName,
+  todayView,
+  toggle,
+  weeks,
 } from './store.ts'
-import {parseLive, postId, todayIST} from './table.ts'
-import {follow, following, sendAlerts, TOOL_POST, viewer} from './watch.ts'
+import {
+  istHour,
+  type LiveTable,
+  parseFinal,
+  parseLive,
+  postId,
+  todayIST,
+} from './table.ts'
+import {
+  fanCount,
+  isFan,
+  onModMail,
+  postTitle,
+  sendAlerts,
+  sendDigests,
+  setAlert,
+  TOOL_POST,
+  viewer,
+} from './watch.ts'
 
 type Rsp = {status?: number; [key: string]: unknown}
 
 const MAX_BODY = 1024 * 1024
+const DATE_RE = /^\d{4}-\d{2}-\d{2}$/
+const NAME_MAX = 80
 
 async function readJson(req: IncomingMessage): Promise<unknown> {
   const chunks: Buffer[] = []
@@ -57,22 +82,35 @@ async function step(name: string, run: () => Promise<unknown>): Promise<void> {
   }
 }
 
-/** Reads the live post; on a new update: alerts, and the daily post after 12 AM. */
-async function syncLive(): Promise<boolean> {
-  const id = postId((await settings.get<string>('livePost')) ?? '')
-  if (!id) return false
-  const post = await reddit.getPostById(id as `t3_${string}`)
-  const table = parseLive(post.body ?? '')
-  const fresh = await saveLive(table)
-  console.log(`live post: ${table.rows.length} rows, ${fresh ? 'new' : 'seen'}`)
-  if (fresh) {
-    await step('alerts', sendAlerts)
-    if (isMidnightUpdate(table.updated)) await step('daily', postDaily)
-  }
-  return fresh
+/** "12 AM" … the next scheduled crawler update after now (IST). */
+export function nextSlot(now: Date = new Date()): string {
+  const h = istHour(now.toISOString())
+  const next = [10, 13, 16].find(s => s > h) ?? 0
+  return next === 0 ? '12 AM' : next < 12 ? `${next} AM` : `${next - 12} PM`
 }
 
-// "Add Box Office Dashboard": one dashboard post per subreddit.
+/* ---------------- live post ---------------- */
+
+async function readLive(): Promise<LiveTable | null> {
+  const id = postId((await settings.get<string>('livePost')) ?? '')
+  if (!id) return null
+  const post = await reddit.getPostById(id as `t3_${string}`)
+  return parseLive(post.body ?? '')
+}
+
+/** Reads the live post; on a new update: alerts, and the daily post after 12 AM. */
+async function syncLive(): Promise<void> {
+  const table = await readLive()
+  if (!table) return
+  if (!(await saveLive(table))) return
+  console.log(`live post: ${table.rows.length} rows (${table.updated})`)
+  await step('alerts', () => sendAlerts(table.updated))
+  if (istHour(table.updated) < 2) await step('daily', () => postDaily(table))
+}
+
+/* ---------------- menu, settings, triggers ---------------- */
+
+// "Add KeralaBoxOffice Tracker": one tracker post per subreddit.
 async function menuNewPost(): Promise<UiResponse> {
   const old = await redis.get(TOOL_POST)
   if (old) {
@@ -81,16 +119,13 @@ async function menuNewPost(): Promise<UiResponse> {
       if (!post.removed && post.authorName !== '[deleted]')
         return {
           navigateTo: post.url,
-          showToast: {appearance: 'neutral', text: 'Dashboard already added'},
+          showToast: {appearance: 'neutral', text: 'Tracker already added'},
         }
     } catch {
       // gone: make a new one
     }
   }
-  const title =
-    (await settings.get<string>('postTitle'))?.trim() ||
-    '🎬 Kerala Box Office Dashboard'
-  const post = await reddit.submitCustomPost({title})
+  const post = await reddit.submitCustomPost({title: await postTitle()})
   try {
     await post.approve()
     await post.distinguish()
@@ -100,14 +135,16 @@ async function menuNewPost(): Promise<UiResponse> {
   await redis.set(TOOL_POST, post.id)
   return {
     navigateTo: post.url,
-    showToast: {appearance: 'success', text: 'Dashboard added'},
+    showToast: {appearance: 'success', text: `${APP_NAME} Tracker added`},
   }
 }
 
-async function validateLivePost(
-  body: unknown,
-): Promise<{success: boolean; error?: string}> {
-  const value = String((body as {value?: unknown}).value ?? '').trim()
+type Validation = {success: boolean; error?: string}
+const settingValue = (body: unknown): string =>
+  String((body as {value?: unknown}).value ?? '').trim()
+
+async function validateLivePost(body: unknown): Promise<Validation> {
+  const value = settingValue(body)
   if (!value) return {success: true}
   const id = postId(value)
   if (!id) return {error: 'Post ID like 1nccqjv', success: false}
@@ -120,43 +157,86 @@ async function validateLivePost(
   const table = parseLive(text)
   if (!table.rows.length)
     return {error: 'No box office table found', success: false}
-  await saveLive(table) // stored right away
-  return {success: true}
+  return {success: true} // read by the next sync (with alerts and the daily post)
 }
 
-async function moviesRsp(me: MeRsp): Promise<MoviesRsp> {
-  const mineList = me.username ? await following(me.username) : []
-  const today = todayIST()
-  const movies = [...(await movieHistory())].map(([name, rows]) => ({
-    days: rows.length,
-    first: rows[0]?.date ?? '',
-    following: mineList.includes(name),
-    gross: grossToDate(rows, today),
-    last: rows.at(-1)?.date ?? '',
-    name,
-  }))
-  movies.sort((a, b) => b.last.localeCompare(a.last) || b.gross - a.gross)
-  return {movies}
-}
-
-async function movieRsp(me: MeRsp, name: string): Promise<MovieRsp | Rsp> {
-  const rows = (await movieHistory()).get(name)
-  if (!rows) return {error: 'Unknown movie', status: 404}
-  let run = 0
-  const today = todayIST()
-  return {
-    days: rows.map(r => {
-      if (r.date <= today) run += r.gross
-      return {...r, total: run}
-    }),
-    following: me.username
-      ? (await following(me.username)).includes(name)
-      : false,
-    name,
+async function validateInitialData(body: unknown): Promise<Validation> {
+  const value = settingValue(body)
+  if (!value) return {success: true}
+  try {
+    console.log(`initial data: ${await importFinals(value)} rows`)
+    return {success: true}
+  } catch (err) {
+    return {
+      error: err instanceof Error ? err.message : String(err),
+      success: false,
+    }
   }
 }
 
-const OPEN: string[] = [Endpoint.OnPostUpdate]
+/**
+ * A new comment. The crawler's nightly gross table gives a day's final numbers.
+ * The comment is read again from Reddit (the request body is not trusted) and
+ * only the configured crawler account is accepted.
+ */
+async function onComment(body: unknown): Promise<void> {
+  const id = (body as {comment?: {id?: string}}).comment?.id
+  const crawler = ((await settings.get<string>('crawlerUser')) ?? '')
+    .trim()
+    .replace(/^u\//i, '')
+    .toLowerCase()
+  if (!id || !crawler) return
+  const c = await reddit.getCommentById(
+    (id.startsWith('t1_') ? id : `t1_${id}`) as `t1_${string}`,
+  )
+  if (c.authorName.toLowerCase() !== crawler) return
+  const p = await reddit.getPostById(c.postId as `t3_${string}`)
+  const final = parseFinal(p.title, c.body)
+  if (!final) return
+  await saveFinal(final.date, final.rows)
+  console.log(`final numbers ${final.date}: ${final.rows.length} movies`)
+  await step('alerts', () => sendAlerts(''))
+}
+
+/* ---------------- views ---------------- */
+
+const cleanName = (s: unknown): string =>
+  String(s ?? '')
+    .trim()
+    .slice(0, NAME_MAX)
+
+async function movieRsp(
+  name: string,
+  today: string,
+  me: MeRsp,
+): Promise<MovieRsp | Rsp> {
+  const days = await movieDays(name, today)
+  if (!days.length) return {error: 'Unknown movie', status: 404}
+  const done = days.filter(d => !d.advance)
+  const tomorrow = days.find(d => d.advance)
+  let peak: (typeof done)[number] | null = null
+  for (const d of done) if (!peak || d.gross > peak.gross) peak = d
+  return {
+    advance: tomorrow ? {dn: tomorrow.dn, gross: tomorrow.gross} : null,
+    alerts: {count: await fanCount(name), on: await isFan(name, me.username)},
+    days,
+    milestones: milestones(days),
+    name,
+    peak: peak ? {dn: peak.dn, gross: peak.gross} : null,
+    total: done.reduce((s, d) => s + d.gross, 0),
+    weeks: weeks(days),
+  }
+}
+
+// Internal endpoints are for Reddit (scheduler, triggers, menu, settings): a
+// logged-in non-mod calling one from the page is refused. Triggers stay open:
+// a fake call can only re-read the live post, re-read a comment from Reddit
+// (accepted only from the crawler account), or answer a user's own thread.
+const OPEN: string[] = [
+  Endpoint.OnCommentCreate,
+  Endpoint.OnModMail,
+  Endpoint.OnPostUpdate,
+]
 
 async function route(req: IncomingMessage, out: ServerResponse): Promise<void> {
   const url = new URL(req.url ?? '/', 'http://localhost')
@@ -164,56 +244,74 @@ async function route(req: IncomingMessage, out: ServerResponse): Promise<void> {
   const q = url.searchParams
   if (EndpointMethod[endpoint] !== req.method)
     return writeJson(404, {error: 'not found', status: 404}, out)
-
-  const adminOnly =
-    endpoint === Endpoint.Admin || endpoint === Endpoint.AdminSet
+  // the viewer is looked up once per request (two Reddit calls)
+  let who: MeRsp | null = null
+  const me = async (): Promise<MeRsp> => {
+    who ??= await viewer()
+    return who
+  }
   if (endpoint.startsWith('internal/') && !OPEN.includes(endpoint)) {
-    const me = await viewer()
-    if (me.username && !me.isMod)
+    const v = await me()
+    if (v.username && !v.isMod)
       return writeJson(403, {error: 'forbidden', status: 403}, out)
   }
-  if (adminOnly && !(await viewer()).isMod)
+  // Admin, and endpoints a mod triggers (menu, settings): mods only. Settings
+  // saves and the menu always come with the mod who made them.
+  const MODS: string[] = [
+    Endpoint.Admin,
+    Endpoint.AdminAct,
+    Endpoint.OnMenuNewPost,
+    Endpoint.ValidateInitialData,
+    Endpoint.ValidateLivePost,
+  ]
+  if (MODS.includes(endpoint) && !(await me()).isMod)
     return writeJson(403, {error: 'mods only', status: 403}, out)
 
+  const today = todayIST()
+  const d = q.get('d') ?? ''
+  const day = DATE_RE.test(d) ? d : today
   let rsp: Rsp
   switch (endpoint) {
     case Endpoint.Init:
-      await step('sync', syncLive) // catches a missed update when the post opens
+      // catches a missed update when the post opens (at most once a minute)
+      if (await claim('initSync', 60)) await step('sync', syncLive)
       rsp = {
-        dates: await dates(),
-        me: await viewer(),
-        today: todayIST(),
+        dates: await chips(today),
+        me: await me(),
+        next: nextSlot(),
+        today,
         updated: await lastUpdated(),
-      }
+      } satisfies InitRsp
       break
-    case Endpoint.Day:
-      rsp = await dayView(q.get('d') ?? todayIST())
+    case Endpoint.Dash:
+      rsp = await dash(day, today)
       break
-    case Endpoint.Movies:
-      rsp = await moviesRsp(await viewer())
+    case Endpoint.Today:
+      rsp = await todayView(day, today)
       break
     case Endpoint.Movie:
-      rsp = await movieRsp(await viewer(), q.get('n') ?? '')
+      rsp = await movieRsp(cleanName(q.get('n')), today, await me())
       break
-    case Endpoint.Follow: {
-      const b = (await readJson(req)) as Partial<FollowReq>
-      rsp = await follow(await viewer(), String(b.name ?? ''), !!b.on)
+    case Endpoint.Alert: {
+      const b = (await readJson(req)) as Partial<AlertReq>
+      rsp = await setAlert(await me(), cleanName(b.name), b.on === true)
       break
     }
     case Endpoint.Admin:
-      rsp = {names: await rawNames()}
+      rsp = {names: await adminNames(today)}
       break
-    case Endpoint.AdminSet: {
+    case Endpoint.AdminAct: {
       const b = (await readJson(req)) as Partial<AdminReq>
-      try {
-        await setName(String(b.raw ?? ''), String(b.group ?? ''), !!b.hidden)
-        rsp = {names: await rawNames()}
-      } catch (err) {
-        rsp = {
-          error: err instanceof Error ? err.message : 'failed',
-          status: 400,
-        }
+      const act = b.act === 'pin' || b.act === 'hide' ? b.act : null
+      const names = Array.isArray(b.names)
+        ? [...new Set(b.names.map(cleanName).filter(Boolean))].slice(0, 50)
+        : []
+      if (!act || !names.length) {
+        rsp = {error: 'bad request', status: 400}
+        break
       }
+      await toggle(act, names)
+      rsp = {names: await adminNames(today)}
       break
     }
     case Endpoint.OnMenuNewPost:
@@ -226,21 +324,36 @@ async function route(req: IncomingMessage, out: ServerResponse): Promise<void> {
       rsp = {}
       break
     }
-    case Endpoint.OnSchedulerAlerts:
-      await sendAlerts()
+    case Endpoint.OnCommentCreate:
+      await step('comment', async () => onComment(await readJson(req)))
       rsp = {}
       break
-    case Endpoint.OnSchedulerDaily:
-      await step('sync', syncLive)
-      await postDaily() // fallback when the 12 AM update was missed
+    case Endpoint.OnModMail:
+      await onModMail(await readJson(req))
       rsp = {}
       break
     case Endpoint.OnSchedulerSync:
       await step('sync', syncLive)
+      await step('digests', sendDigests)
+      rsp = {}
+      break
+    case Endpoint.OnSchedulerDaily: {
+      // fallback when the 12 AM update was missed or late
+      await step('sync', syncLive)
+      const table = await readLive()
+      if (table) await step('daily', () => postDaily(table))
+      rsp = {}
+      break
+    }
+    case Endpoint.OnSchedulerAlerts:
+      await step('alerts', () => sendAlerts(''))
       rsp = {}
       break
     case Endpoint.ValidateLivePost:
       rsp = await validateLivePost(await readJson(req))
+      break
+    case Endpoint.ValidateInitialData:
+      rsp = await validateInitialData(await readJson(req))
       break
     default:
       endpoint satisfies never

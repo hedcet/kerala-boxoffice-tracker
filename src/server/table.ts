@@ -12,6 +12,7 @@ export type LiveRow = {
   booked: number
   occ: number // %
   gross: number // ₹
+  line: string // the row exactly as the post has it
 }
 
 export type LiveTable = {updated: string; rows: LiveRow[]}
@@ -111,6 +112,7 @@ export function parseLive(markdown: string, now: Date = new Date()): LiveTable {
       date: day?.date ?? '',
       dn: day?.dn ?? 0,
       gross: parseAmount(c[at.gross] ?? ''),
+      line: line.trim(),
       occ: Number(/\(([\d.]+)%\)/.exec(occCell)?.[1] ?? Number.NaN),
       raw,
       shows: parseAmount(c[at.shows] ?? ''),
@@ -136,3 +138,76 @@ export function postId(text: string): string {
 
 /** Escapes a cell for a markdown table. */
 export const md = (s: string): string => s.replace(/[|\\]/g, m => `\\${m}`)
+
+export type FinalRow = {
+  raw: string
+  shows: number
+  booked: number
+  occ: number
+  gross: number
+}
+
+/**
+ * The crawler's nightly gross post: title "#Kerala #BoxOffice Dec10Thu #Mayan …",
+ * stickied comment "| Movie | Shows | Occupancy↓ | Gross |" with cells like
+ * "[Mayan](…) D8". Returns the day's final numbers, or null when it is not one.
+ */
+export function parseFinal(
+  title: string,
+  body: string,
+  now: Date = new Date(),
+): {date: string; rows: FinalRow[]} | null {
+  const tag = /#BoxOffice\s+([A-Z][a-z]{2})(\d{1,2})([A-Z][a-z]{2})/.exec(title)
+  if (!tag?.[1] || !tag[2]) return null
+  const day = parseDay(`D1 ${tag[1]}${tag[2]}`, now)
+  if (!day) return null
+  const lines = body.split(/\r?\n/)
+  const head = lines.findIndex(l => /\|\s*movie\s*\|/i.test(`|${l}|`))
+  if (head < 0) return null
+  const names = cells(lines[head] ?? '').map(n =>
+    n.toLowerCase().replace(/[^a-z]/g, ''),
+  )
+  const col = (name: string): number => names.indexOf(name)
+  const at = {
+    gross: col('gross'),
+    movie: col('movie'),
+    occ: col('occupancy'),
+    shows: col('shows'),
+  }
+  if (Object.values(at).some(i => i < 0) || col('date') >= 0) return null
+  const rows: FinalRow[] = []
+  for (const line of lines.slice(head + 1)) {
+    if (!line.includes('|')) {
+      if (rows.length) break
+      continue
+    }
+    if (/^[\s|:-]+$/.test(line)) continue
+    const c = cells(line)
+    // "[Mayan](…) D8" → "Mayan"
+    const raw = movieName((c[at.movie] ?? '').replace(/\s+D\d+\s*$/, ''))
+    const occCell = c[at.occ] ?? ''
+    const row = {
+      booked: parseAmount(occCell.split('(')[0] ?? ''),
+      gross: parseAmount(c[at.gross] ?? ''),
+      occ: Number(/\(([\d.]+)%\)/.exec(occCell)?.[1] ?? Number.NaN),
+      raw,
+      shows: parseAmount(c[at.shows] ?? ''),
+    }
+    if (
+      raw &&
+      [row.booked, row.gross, row.occ, row.shows].every(Number.isFinite)
+    )
+      rows.push(row)
+  }
+  return rows.length ? {date: day.date, rows} : null
+}
+
+/** IST hour (0–23) of an ISO time. */
+export const istHour = (iso: string): number =>
+  new Date(Date.parse(iso) + IST_MS).getUTCHours()
+
+/** YYYY-MM-DD plus n days. */
+export const addDays = (date: string, n: number): string =>
+  new Date(Date.parse(`${date}T00:00:00Z`) + n * 86_400_000)
+    .toISOString()
+    .slice(0, 10)

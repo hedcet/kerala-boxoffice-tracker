@@ -3,29 +3,46 @@
   <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>Kerala Box Office</title>
+    <title>KeralaBoxOffice Tracker</title>
     <link rel="modulepreload" href="main.js">
     <style>
+    /* tokens: dark by default, light follows the device theme */
     :root {
-      --card: #fff;
-      --ink: #1c1c1c;
-      --mute: #5c6c74;
-      --line: #e5ebee;
-      --chip: #eef1f3;
-      --bar: #2a6fdb;
-      --bar-soft: #d6e4fa;
-      --brand: #ff4500;
-      color-scheme: light dark;
+      --bg: #101214;
+      --card: #1a1d21;
+      --ink: #f2f2f0;
+      --mute: #a3a8ae;
+      --faint: #8c939a;
+      --line: #2a2e33;
+      --line-soft: #23272c;
+      --bar: #3a3f46;
+      --amber: #f2b544;
+      --amber-dim: #b8862b;
+      --amber-soft: #2b2414;
+      --blue: #7fb8f2;
+      --up: #7fd1a0;
+      --down: #ff9b85;
+      --on-amber: #101214;
+      color-scheme: dark;
     }
-    @media (prefers-color-scheme: dark) {
+    @media (prefers-color-scheme: light) {
       :root {
-        --card: #181c1f;
-        --ink: #eef1f3;
-        --mute: #8ba2ad;
-        --line: #2a3236;
-        --chip: #22292d;
-        --bar: #6b9ef0;
-        --bar-soft: #1f2f48;
+        --bg: #ffffff;
+        --card: #f2f4f5;
+        --ink: #1c1c1c;
+        --mute: #5c6c74;
+        --faint: #6b7880;
+        --line: #dfe4e7;
+        --line-soft: #eaeef0;
+        --bar: #c9d0d5;
+        --amber: #b7791f;
+        --amber-dim: #e0b86a;
+        --amber-soft: #fbf1dc;
+        --blue: #2a6fdb;
+        --up: #0a8a3a;
+        --down: #c4380f;
+        --on-amber: #ffffff;
+        color-scheme: light;
       }
     }
     * {
@@ -35,6 +52,7 @@
     body {
       margin: 0;
       height: 100%;
+      overflow: hidden;
     }
     body {
       font:
@@ -43,217 +61,554 @@
         Segoe UI,
         Roboto,
         sans-serif;
-      background: var(--card);
+      background: var(--bg);
       color: var(--ink);
-      display: flex;
-      flex-direction: column;
     }
-    button,
-    input {
+    button {
       font: inherit;
       color: inherit;
     }
-    header {
-      padding: 10px 12px 0;
+    a {
+      color: inherit;
+      text-decoration: none;
     }
-    h1 {
-      font-size: 16px;
-      margin: 0;
-    }
-    .sub {
-      color: var(--mute);
-      font-size: 12px;
-    }
-    nav {
+    #app {
+      height: 100%;
       display: flex;
-      gap: 6px;
-      padding: 8px 12px;
-      border-bottom: 1px solid var(--line);
+      flex-direction: column;
+      padding: 0 16px 12px;
+      gap: 12px;
+      position: relative;
     }
-    nav button,
-    .chip {
-      border: 0;
-      border-radius: 999px;
-      padding: 4px 12px;
-      background: var(--chip);
-      cursor: pointer;
-      white-space: nowrap;
-    }
-    nav button[aria-selected='true'],
-    .chip[aria-pressed='true'] {
-      background: var(--ink);
-      color: var(--card);
-    }
-    main {
-      flex: 1;
-      overflow: auto;
-      padding: 10px 12px 16px;
-    }
-    .chips {
-      display: flex;
-      gap: 6px;
-      overflow-x: auto;
-      padding-bottom: 6px;
-    }
-    .tiles {
-      display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(90px, 1fr));
-      gap: 8px;
-      margin: 8px 0 12px;
-    }
-    .tile {
-      background: var(--chip);
-      border-radius: 10px;
-      padding: 8px 10px;
-    }
-    .tile b {
-      display: block;
-      font-size: 18px;
+    .num {
       font-variant-numeric: tabular-nums;
     }
-    .tile span {
+    .mute {
       color: var(--mute);
-      font-size: 12px;
     }
-    .row {
-      display: grid;
-      grid-template-columns: 1fr auto;
-      gap: 2px 8px;
-      padding: 6px 4px;
-      border-radius: 6px;
-      cursor: pointer;
+    .faint {
+      color: var(--faint);
     }
-    .row:hover {
-      background: var(--chip);
+    .up {
+      color: var(--up);
     }
-    .row .name {
-      font-weight: 600;
-      overflow: hidden;
-      text-overflow: ellipsis;
-      white-space: nowrap;
-    }
-    .row .val {
-      font-variant-numeric: tabular-nums;
-      font-weight: 600;
-      text-align: right;
-    }
-    .row .meta {
-      color: var(--mute);
-      font-size: 12px;
-      grid-column: 1 / -1;
-    }
-    .track {
-      grid-column: 1 / -1;
-      height: 8px;
-      background: transparent;
-    }
-    .fill {
-      height: 8px;
-      background: var(--bar);
-      border-radius: 0 4px 4px 0;
-      min-width: 2px;
+    .down {
+      color: var(--down);
     }
     .empty {
       color: var(--mute);
-      padding: 24px 0;
       text-align: center;
+      padding: 32px 0;
+      flex: 1;
     }
-    svg text {
-      fill: var(--mute);
-      font-size: 10px;
+    /* tabs: navigation, full width */
+    nav.tabs {
+      display: grid;
+      grid-auto-columns: minmax(0, 1fr);
+      grid-auto-flow: column;
+      margin: 0 -16px;
     }
-    .chart {
-      width: 100%;
-      height: 180px;
-      display: block;
+    .tabs button {
+      border: 0;
+      background: none;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      padding: 11px 0 9px;
+      font-size: 13px;
+      color: var(--mute);
+      border-bottom: 2px solid var(--line);
+      cursor: pointer;
     }
-    .chart rect.b {
-      fill: var(--bar);
+    .tabs button[aria-selected='true'] {
+      color: var(--ink);
+      font-weight: 600;
+      border-bottom-color: var(--amber);
     }
-    .chart rect.adv {
-      fill: var(--bar-soft);
-      stroke: var(--bar);
-      stroke-width: 1;
+    svg.i {
+      width: 16px;
+      height: 16px;
+      flex: none;
     }
-    .chart line {
-      stroke: var(--line);
+    /* date row */
+    .dates {
+      display: flex;
+      gap: 6px;
     }
-    .tip {
-      position: fixed;
-      pointer-events: none;
-      background: var(--ink);
-      color: var(--card);
-      padding: 4px 8px;
-      border-radius: 6px;
-      font-size: 12px;
-      display: none;
-      z-index: 5;
+    .dates button {
+      flex: 1;
+      min-width: 0;
+      border-radius: 10px;
+      padding: 5px 0;
+      background: none;
+      border: 1px solid var(--line);
+      color: var(--mute);
+      font-size: 11px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      cursor: pointer;
     }
-    .bar-head {
+    .dates b {
+      font-size: 15px;
+      color: var(--ink);
+    }
+    .dates button.adv {
+      border-style: dashed;
+    }
+    .dates button[aria-pressed='true'] {
+      border: 1px solid var(--amber);
+      background: var(--amber-soft);
+      color: var(--amber);
+    }
+    /* cards */
+    .card {
+      background: var(--card);
+      border-radius: 12px;
+      padding: 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+    .big {
+      font-size: 40px;
+      font-weight: 700;
+      line-height: 1.05;
+      letter-spacing: -0.01em;
+    }
+    .meter {
       display: flex;
       align-items: center;
       gap: 8px;
+    }
+    .track {
+      flex: 1;
+      height: 6px;
+      border-radius: 3px;
+      background: var(--line);
+    }
+    .track i {
+      display: block;
+      height: 100%;
+      border-radius: 3px;
+      background: var(--amber);
+    }
+    .track.thin {
+      height: 4px;
+    }
+    /* charts */
+    .chart {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      flex: 1;
+      min-height: 0;
+    }
+    .legend {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      font-size: 11px;
+      color: var(--mute);
+    }
+    .legend span {
+      display: flex;
+      align-items: center;
+      gap: 4px;
+    }
+    .legend .keys {
+      gap: 8px;
+    }
+    .sw {
+      width: 9px;
+      height: 9px;
+      border-radius: 2px;
+    }
+    .plot {
+      position: relative;
+      display: flex;
+      align-items: flex-end;
+      flex: 1;
+      min-height: 0;
+    }
+    .col {
+      position: relative;
+      flex: 1;
+      height: 100%;
+      display: flex;
+      flex-direction: column;
+      justify-content: flex-end;
+    }
+    .bar {
+      width: 100%;
+      background: var(--bar);
+      border-radius: 3px 3px 0 0;
+    }
+    .bar.today {
+      background: var(--amber);
+    }
+    .bar.adv {
+      background: none;
+      border: 1.5px dashed var(--amber);
+      border-bottom: 0;
+    }
+    .lw {
+      position: absolute;
+      left: -1px;
+      right: -1px;
+      height: 2px;
+      background: var(--blue);
+    }
+    .avg {
+      position: absolute;
+      left: 0;
+      right: 0;
+      border-top: 1px dashed var(--mute);
+      pointer-events: none;
+    }
+    .dots,
+    .xaxis {
+      display: flex;
+      font-size: 10px;
+      color: var(--faint);
+    }
+    .dots span {
+      flex: 1;
+      display: flex;
+      justify-content: center;
+    }
+    .dot {
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      background: var(--ink);
+    }
+    .xaxis {
       justify-content: space-between;
     }
-    .follow {
-      border: 1px solid var(--line);
-      border-radius: 999px;
-      background: none;
-      padding: 4px 12px;
+    /* today rows */
+    .rows {
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      flex: 1;
+      min-height: 0;
+    }
+    .row {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      padding: 6px 0;
+      border-bottom: 1px solid var(--line-soft);
       cursor: pointer;
     }
-    .follow[aria-pressed='true'] {
-      background: var(--brand);
-      border-color: var(--brand);
-      color: #fff;
-    }
-    table {
-      border-collapse: collapse;
-      width: 100%;
+    .row .l1 {
+      display: flex;
+      justify-content: space-between;
+      gap: 8px;
+      align-items: baseline;
       font-size: 13px;
+      line-height: 1.3;
     }
-    td,
-    th {
-      border-bottom: 1px solid var(--line);
-      padding: 4px;
-      text-align: left;
-      vertical-align: middle;
+    .row .name {
+      font-weight: 600;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
     }
-    td.n,
-    th.n {
+    .row .pct {
+      font-size: 10px;
+      line-height: 1;
+      font-weight: 600;
+      min-width: 36px;
       text-align: right;
-      font-variant-numeric: tabular-nums;
     }
-    .admin input[type='text'] {
-      width: 100%;
-      min-width: 80px;
+    .row .l3 {
+      font-size: 11px;
+      color: var(--mute);
+      line-height: 1.25;
+    }
+    .rest {
+      margin: 0;
+      font-size: 12px;
+      line-height: 1.5;
+      color: var(--mute);
+      max-height: 36px;
+      overflow: hidden;
+    }
+    .rest span {
+      display: inline-block;
+      white-space: nowrap;
+      margin-right: 4px;
+    }
+    .rest a {
+      cursor: pointer;
+    }
+    .rest .more {
+      color: var(--amber);
+    }
+    footer {
+      font-size: 11px;
+      color: var(--faint);
+    }
+    /* icon buttons: actions only */
+    .icon {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 5px;
+      min-width: 32px;
+      height: 32px;
+      padding: 0;
+      border-radius: 999px;
       border: 1px solid var(--line);
-      border-radius: 6px;
-      padding: 2px 6px;
       background: transparent;
-    }
-    .note {
       color: var(--mute);
       font-size: 12px;
-      margin-top: 10px;
-    }
-    .back {
-      border: 0;
-      background: none;
-      color: var(--mute);
+      font-weight: 600;
       cursor: pointer;
-      padding: 0 0 6px;
+    }
+    .icon.count {
+      padding: 0 10px;
+    }
+    .icon.on {
+      border-color: var(--amber);
+      background: var(--amber-soft);
+      color: var(--amber);
+    }
+    .icon:disabled {
+      opacity: 0.35;
+      cursor: not-allowed;
+    }
+    /* navigation chevrons: plain */
+    .chev {
+      display: inline-grid;
+      place-items: center;
+      width: 32px;
+      height: 32px;
+      border: 0;
+      padding: 0;
+      background: none;
+      color: var(--ink);
+      cursor: pointer;
+    }
+    .chev:disabled {
+      opacity: 0.35;
+      cursor: not-allowed;
+    }
+    /* movie page */
+    .head {
+      display: flex;
+      align-items: center;
+      gap: 4px;
+      padding-top: 12px;
+    }
+    .head h1 {
+      flex: 1;
+      min-width: 0;
+      margin: 0;
+      font-size: 20px;
+      line-height: 1.2;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .head .chev {
+      width: 20px;
+      margin-left: -4px;
+    }
+    .tiles {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 8px;
+    }
+    .tile {
+      background: var(--card);
+      border-radius: 12px;
+      padding: 8px 10px;
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+    }
+    .tile b {
+      font-size: 15px;
+    }
+    .tile span {
+      font-size: 10px;
+      color: var(--mute);
+    }
+    .mplot {
+      display: flex;
+      gap: 6px;
+      flex: 1;
+      min-height: 0;
+      padding-top: 12px;
+    }
+    .yaxis {
+      position: relative;
+      width: 12px;
+      flex: none;
+    }
+    .yaxis span {
+      position: absolute;
+      left: 50%;
+      transform: translate(-50%, 50%) rotate(-90deg);
+      font-size: 10px;
+      line-height: 1;
+      color: var(--mute);
+      white-space: nowrap;
+    }
+    .mbars {
+      position: relative;
+      flex: 1;
+      display: flex;
+      align-items: flex-end;
+      border-bottom: 1px solid var(--bar);
+    }
+    .grid {
+      position: absolute;
+      left: 0;
+      right: 0;
+      height: 1px;
+      background: var(--line-soft);
+    }
+    .mcol {
+      position: relative;
+      flex: 1;
+      height: 100%;
+      display: flex;
+      align-items: flex-end;
+    }
+    .mbar {
+      width: 100%;
+      display: flex;
+      flex-direction: column;
+      gap: 1px;
+    }
+    .mbar .live {
+      background: var(--amber);
+      border-radius: 2px 2px 0 0;
+    }
+    .mbar .advp {
+      background: var(--amber-dim);
+    }
+    .mbar.tomorrow .live {
+      background: none;
+      border: 1.5px dashed var(--amber);
+      border-bottom: 0;
+    }
+    .ms {
+      position: absolute;
+      top: 0;
+      bottom: 0;
+      width: 0;
+      border-left: 1px dashed var(--amber);
+      opacity: 0.6;
+      pointer-events: none;
+    }
+    .mlabels {
+      position: relative;
+      height: 11px;
+      margin-top: -4px;
+    }
+    .mlabels span {
+      position: absolute;
+      top: 0;
+      font-size: 9px;
+      font-weight: 700;
+      line-height: 11px;
+      color: var(--amber);
+      white-space: nowrap;
+    }
+    .axisrow {
+      display: flex;
+      gap: 6px;
+    }
+    .axisrow > :first-child {
+      width: 12px;
+      flex: none;
+    }
+    .axisrow > :last-child {
+      flex: 1;
+      min-width: 0;
+    }
+    .mx {
+      display: flex;
+      font-size: 10px;
+      color: var(--faint);
+    }
+    .mx span {
+      flex: 1;
+      text-align: center;
+      white-space: nowrap;
+    }
+    /* admin */
+    .bar2 {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      min-height: 32px;
+      font-size: 13px;
+      color: var(--mute);
+    }
+    .bar2 .acts {
+      display: flex;
+      gap: 8px;
+    }
+    .list {
+      display: flex;
+      flex-direction: column;
+      flex: 1;
+      min-height: 0;
+    }
+    .list label {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      height: 44px;
+      border-bottom: 1px solid var(--line-soft);
+      cursor: pointer;
+      font-size: 13px;
+      font-weight: 600;
+    }
+    .list label.hidden {
+      opacity: 0.5;
+    }
+    .list input {
+      width: 18px;
+      height: 18px;
+      margin: 0;
+      accent-color: var(--amber);
+    }
+    .list .n {
+      flex: 1;
+      min-width: 0;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .list .n svg {
+      width: 13px;
+      height: 13px;
+      flex: none;
+    }
+    .pager {
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      gap: 10px;
+      font-size: 12px;
+      color: var(--mute);
     }
     </style>
   </head>
   <body>
-    <header>
-      <h1>🎬 Kerala Box Office</h1>
-      <div class="sub" id="updated">Loading…</div>
-    </header>
-    <nav id="tabs"></nav>
-    <main id="main"><div class="empty">Loading…</div></main>
-    <div class="tip" id="tip"></div>
+    <div id="app"><div class="empty">Loading…</div></div>
     <script type="module" src="main.js"></script>
   </body>
 </html>

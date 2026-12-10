@@ -6,10 +6,10 @@
   "menu": {
     "items": [
       {
-        "description": "Open or create the box office dashboard",
+        "description": "Open or create the tracker post",
         "endpoint": "/internal/on/menu/new-post",
         "forUserType": "moderator",
-        "label": "Add Box Office Dashboard",
+        "label": "Add KeralaBoxOffice Tracker",
         "location": "subreddit"
       }
     ]
@@ -48,11 +48,31 @@
   "server": {},
   "settings": {
     "subreddit": {
+      "crawlerUser": {
+        "defaultValue": "",
+        "helpText": "Account that posts the nightly gross table; final day numbers are read only from it",
+        "label": "Crawler username",
+        "placeholder": "HedCET",
+        "type": "string"
+      },
       "dailyPost": {
         "defaultValue": false,
         "helpText": "After the 12 AM update: one post with that day's advance booking",
         "label": "Daily advance booking post",
         "type": "boolean"
+      },
+      "footerLink": {
+        "defaultValue": "rebrand.ly/kbo-live",
+        "helpText": "Link at the bottom of the daily post",
+        "label": "Daily post link",
+        "type": "string"
+      },
+      "initialData": {
+        "defaultValue": "",
+        "helpText": "One-time history import (JSON from scripts/backfill.mjs); clear it after saving",
+        "label": "Initial data (JSON)",
+        "type": "paragraph",
+        "validationEndpoint": "/internal/settings/initial-data"
       },
       "livePost": {
         "defaultValue": "",
@@ -63,14 +83,16 @@
         "validationEndpoint": "/internal/settings/live-post"
       },
       "postTitle": {
-        "defaultValue": "\ud83c\udfac Kerala Box Office Dashboard",
-        "helpText": "Title of the dashboard post",
+        "defaultValue": "🎬 KeralaBoxOffice Tracker",
+        "helpText": "Title of the tracker post and of the alert messages",
         "label": "Title",
         "type": "string"
       }
     }
   },
   "triggers": {
+    "onCommentCreate": "/internal/on/comment-create",
+    "onModMail": "/internal/on/modmail",
     "onPostUpdate": "/internal/on/post-update"
   }
 }
