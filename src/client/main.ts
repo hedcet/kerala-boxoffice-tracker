@@ -177,7 +177,7 @@ const dateRow = (): string =>
   `<div class="dates">${init.dates
     .map(c => {
       const [wd, dd] = chipParts(c.date)
-      return `<button data-date="${c.date}" class="${c.adv ? 'adv' : ''}" aria-pressed="${c.date === date}" title="${c.label}"><span>${wd}</span><b>${dd}</b></button>`
+      return `<button data-date="${c.date}" class="${c.adv ? 'adv' : ''}" aria-pressed="${c.date === date}"><span>${wd}</span><b>${dd}</b></button>`
     })
     .join('')}</div>`
 
@@ -215,7 +215,7 @@ async function drawDash(): Promise<void> {
         c.lastWeek != null
           ? `<div class="lw" style="bottom:${(c.lastWeek / max) * 100}%"></div>`
           : ''
-      return `<div class="col" title="${postDate(c.date)}: ${inr(c.gross)}${c.adv ? ' advance' : ''}"><div class="bar ${cls}" style="height:${(c.gross / max) * 100}%"></div>${lw}</div>`
+      return `<div class="col"><div class="bar ${cls}" style="height:${(c.gross / max) * 100}%"></div>${lw}</div>`
     })
     .join('')
   const dots = d.chart
@@ -234,7 +234,7 @@ async function drawDash(): Promise<void> {
     </section>
     <section class="chart">
       <div class="legend"><span>Last 14 days</span><span class="keys"><span><i class="sw" style="height:2px;width:12px;background:var(--blue)"></i>Last week</span><span><i class="dot"></i>Release</span><span><i style="width:12px;border-top:1px dashed var(--mute)"></i>Avg ${inr(d.avg)}</span></span></div>
-      <div class="plot" style="gap:3px">${cols}<div class="avg" title="14-day average" style="bottom:${(d.avg / max) * 100}%"></div></div>
+      <div class="plot" style="gap:3px">${cols}<div class="avg" style="bottom:${(d.avg / max) * 100}%"></div></div>
       <div class="dots" style="gap:3px;height:6px">${dots}</div>
       <div class="xaxis"><span>${at(0)}</span><span>${at(7)}</span><span>${at(-1)}</span></div>
     </section>
@@ -295,15 +295,12 @@ async function drawMovie(name: string): Promise<void> {
     .map(d => {
       const h = (d.gross / top) * 100
       if (d.advance)
-        return `<div class="mcol" title="D${d.dn}: ${inr(d.gross)} advance"><div class="mbar tomorrow" style="height:${h}%"><div class="live" style="flex:1"></div></div></div>`
+        return `<div class="mcol"><div class="mbar tomorrow" style="height:${h}%"><div class="live" style="flex:1"></div></div></div>`
       const adv = Math.min(d.adv, d.gross)
       const live = d.gross - adv
       // fuller shows: solid; emptier: faded
       const op = Math.max(0.35, Math.min(1, 0.35 + d.occ / 50))
-      const split = adv
-        ? ` · Advance ${Math.round((adv / d.gross) * 100)}%, live ${Math.round((live / d.gross) * 100)}%`
-        : ''
-      return `<div class="mcol" title="D${d.dn}: ${inr(d.gross)}${split} · Occupancy ${d.occ.toFixed(1)}%"><div class="mbar" style="height:${h}%;opacity:${op}"><div class="live" style="flex:${adv ? live : 1}"></div>${adv ? `<div class="advp" style="flex:${adv}"></div>` : ''}</div></div>`
+      return `<div class="mcol"><div class="mbar" style="height:${h}%;opacity:${op}"><div class="live" style="flex:${adv ? live : 1}"></div>${adv ? `<div class="advp" style="flex:${adv}"></div>` : ''}</div></div>`
     })
     .join('')
   const grid = ticks
@@ -321,9 +318,9 @@ async function drawMovie(name: string): Promise<void> {
   const a = m.alerts
   app.innerHTML = `
     <div class="head">
-      <button class="chev" id="back" aria-label="Back to Today" title="Back">${ICON.back}</button>
+      <button class="chev" id="back" aria-label="Back to Today">${ICON.back}</button>
       <h1>${esc(m.name)}</h1>
-      <button class="icon${a.on ? ' on' : ''}${a.count ? ' count' : ''}" id="bell" aria-pressed="${a.on}" title="${a.on ? 'Stop alerts' : `Get alerts · Alerts every ${inr(STEP)}`}${a.count ? ` · ${a.count} tracking` : ''}" aria-label="${a.on ? 'Stop alerts' : 'Get alerts'}">${a.on ? ICON.bellOn : ICON.bell}${a.count ? `<span class="num">${a.count}</span>` : ''}</button>
+      <button class="icon${a.on ? ' on' : ''}${a.count ? ' count' : ''}" id="bell" aria-pressed="${a.on}" aria-label="${a.on ? 'Stop alerts' : 'Get alerts'}">${a.on ? ICON.bellOn : ICON.bell}${a.count ? `<span class="num">${a.count}</span>` : ''}</button>
     </div>
     <div class="tiles">
       <div class="tile"><b class="num">${inr(m.total)}</b><span>Total</span></div>
@@ -401,7 +398,7 @@ function drawMilestones(m: MovieRsp, gap: number): void {
     nextLeft = left
     plot.insertAdjacentHTML(
       'beforeend',
-      `<div class="ms" style="left:${cx}px" title="D${s.dn}: total ${esc(s.label)}"></div>`,
+      `<div class="ms" style="left:${cx}px"></div>`,
     )
     labels.insertAdjacentHTML(
       'beforeend',
@@ -432,14 +429,14 @@ function drawAdmin(): void {
   app.innerHTML = `${tabs()}
     <div class="bar2"><span>Last 14 days${picked.length ? ` · <b style="color:var(--ink)">${picked.length}</b> selected` : ''}</span>
       <span class="acts">
-        <button class="icon${on}" id="pin" title="Pin or unpin selected" aria-label="Pin or unpin selected" ${off}>${ICON.pin}</button>
-        <button class="icon${on}" id="hide" title="${unhide ? 'Unhide' : 'Hide'} selected" aria-label="${unhide ? 'Unhide' : 'Hide'} selected" ${off}>${unhide ? ICON.eye : ICON.eyeOff}</button>
+        <button class="icon${on}" id="pin" aria-label="Pin or unpin selected" ${off}>${ICON.pin}</button>
+        <button class="icon${on}" id="hide" aria-label="${unhide ? 'Unhide' : 'Hide'} selected" ${off}>${unhide ? ICON.eye : ICON.eyeOff}</button>
       </span></div>
     ${adminNames.length ? `<div class="list">${rows}</div>` : '<div class="empty">No movies in the last 14 days</div>'}
     <div class="pager" style="visibility:${pages > 1 ? 'visible' : 'hidden'}">
-      <button class="chev" id="prev" aria-label="Previous page" title="Previous page" ${adminPage ? '' : 'disabled'}>${ICON.prev}</button>
+      <button class="chev" id="prev" aria-label="Previous page" ${adminPage ? '' : 'disabled'}>${ICON.prev}</button>
       <span aria-live="polite">${adminPage + 1} / ${pages}</span>
-      <button class="chev" id="next" aria-label="Next page" title="Next page" ${adminPage < pages - 1 ? '' : 'disabled'}>${ICON.next}</button>
+      <button class="chev" id="next" aria-label="Next page" ${adminPage < pages - 1 ? '' : 'disabled'}>${ICON.next}</button>
     </div>`
   wireTop()
   for (const cb of app.querySelectorAll<HTMLInputElement>('.list input'))
