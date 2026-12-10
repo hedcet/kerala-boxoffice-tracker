@@ -29,6 +29,7 @@ import {
   weeks,
 } from './store.ts'
 import {
+  inDailyWindow,
   istHour,
   type LiveTable,
   parseFinal,
@@ -107,7 +108,7 @@ async function syncLive(): Promise<void> {
   if (!(await saveLive(table))) return
   console.log(`live post: ${table.rows.length} rows (${table.updated})`)
   await step('alerts', () => sendAlerts(table.updated))
-  if (istHour(table.updated) < 6) await step('daily', () => postDaily(table))
+  if (inDailyWindow(table.updated)) await step('daily', () => postDaily(table))
 }
 
 /* ---------------- menu, settings, triggers ---------------- */
@@ -340,7 +341,8 @@ async function route(req: IncomingMessage, out: ServerResponse): Promise<void> {
       rsp = {}
       break
     case Endpoint.OnSchedulerDaily: {
-      // fallback when the 12 AM update was missed or late
+      // once a day (1 AM IST): catch a missed edit (a daily post still needs
+      // an update stamped by 12:15 AM), then drop alerts of movies gone 14 days
       await step('sync', syncLive)
       const table = await readLive()
       if (table) await step('daily', () => postDaily(table))

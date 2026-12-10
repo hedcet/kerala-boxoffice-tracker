@@ -203,6 +203,15 @@ export function parseFinal(
 }
 
 /** IST hour (0–23) of an ISO time. */
+/** The daily post waits for the live post's update until 12:15 AM IST. */
+export const DAILY_WINDOW_MIN = 15
+
+/** True when an update came between 12:00 and 12:15 AM IST. */
+export const inDailyWindow = (iso: string): boolean => {
+  const t = new Date(Date.parse(iso) + IST_MS)
+  return t.getUTCHours() === 0 && t.getUTCMinutes() <= DAILY_WINDOW_MIN
+}
+
 export const istHour = (iso: string): number =>
   new Date(Date.parse(iso) + IST_MS).getUTCHours()
 

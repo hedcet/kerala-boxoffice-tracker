@@ -8,7 +8,7 @@
 import {context, reddit, redis} from '@devvit/web/server'
 import {APP_NAME, count, inr, postDate} from '../shared/api.ts'
 import {claim, isHidden, midnightTotal} from './store.ts'
-import {addDays, istHour, type LiveTable, todayIST} from './table.ts'
+import {addDays, inDailyWindow, type LiveTable, todayIST} from './table.ts'
 
 const posted = (date: string): string => `daily:${date}`
 const LINK = 'rebrand.ly/kbo-live'
@@ -53,13 +53,17 @@ export function dailyText(
   return {gross, text: [lines, footer].filter(Boolean).join('\n\n'), title}
 }
 
-/** Posts today's advance booking once, from the first update after 12 AM IST. */
+/** Posts today's advance booking once, from the live post's update between 12:00 and 12:15 AM IST. */
 export async function postDaily(table: LiveTable): Promise<void> {
   const sub = context.subredditName
   if (!sub) return
   const date = todayIST()
   // only the 12 AM update of today: an older table would post stale numbers
-  if (istHour(table.updated) >= 6 || todayIST(new Date(table.updated)) !== date)
+  // only the update that came by 12:15 AM; none by then: no daily post
+  if (
+    !inDailyWindow(table.updated) ||
+    todayIST(new Date(table.updated)) !== date
+  )
     return
   if (await redis.get(posted(date))) return
   const hidden = new Set<string>()

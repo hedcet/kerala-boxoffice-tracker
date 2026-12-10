@@ -4,7 +4,7 @@ import type {MovieRsp} from '../shared/api.ts'
 import {changeText, dailyText} from './daily.ts'
 import {nextSlot} from './server.ts'
 import {milestones, weeks} from './store.ts'
-import {parseLive} from './table.ts'
+import {inDailyWindow, parseLive} from './table.ts'
 import {linesText, movieLine, updateText} from './watch.ts'
 
 const LIVE = `last updated at 2026-12-11T00:01:06+05:30
@@ -113,4 +113,12 @@ test('next update slot', () => {
   assert.equal(nextSlot(new Date('2026-12-10T09:00:00+05:30')), '10 AM')
   assert.equal(nextSlot(new Date('2026-12-10T14:00:00+05:30')), '4 PM')
   assert.equal(nextSlot(new Date('2026-12-10T17:00:00+05:30')), '12 AM')
+})
+
+test('daily post window: 12:00 to 12:15 AM IST only', () => {
+  assert.ok(inDailyWindow('2026-12-11T00:01:06+05:30'))
+  assert.ok(inDailyWindow('2026-12-11T00:15:59+05:30'))
+  assert.ok(!inDailyWindow('2026-12-11T00:16:00+05:30'))
+  assert.ok(!inDailyWindow('2026-12-11T10:00:00+05:30'))
+  assert.ok(!inDailyWindow('2026-12-10T23:59:00+05:30'))
 })
