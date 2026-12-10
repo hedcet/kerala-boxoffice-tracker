@@ -3,7 +3,7 @@
   "bugs": {
     "url": "https://github.com/hedcet/kerala-boxoffice-tracker/issues"
   },
-  "description": "KeralaBoxOffice Tracker: live box office charts, daily advance booking post and gross alerts for r/kerala_boxoffice (private Devvit app)",
+  "description": "Kerala Box Office: Live Tracking & Alerts for Reddit communities",
   "devDependencies": {
     "@biomejs/biome": "2.6.4",
     "@devvit/web": "0.15.3",
