@@ -57,7 +57,7 @@
       },
       "livePost": {
         "defaultValue": "",
-        "helpText": "Post to read box office numbers from",
+        "helpText": "Post to read numbers from",
         "label": "Live post ID",
         "placeholder": "1nccqjv",
         "type": "string",
