@@ -24,7 +24,7 @@ Made for [r/kerala_boxoffice](https://www.reddit.com/r/kerala_boxoffice/), but a
 - A movie gone from the live post for 14 days stops sending alerts on its own.
 - If you reply, you get a short automatic note (🤖) and the conversation is archived, so modmail stays clean.
 
-**Daily advance booking post (optional).** After the 12 AM update the app posts that day's advance booking, in the live post's own table format, titled like `KeralaBoxOffice · Dec11Fri · ₹37L Advance (19.6K Bookings) · ▲12%`.
+**Daily advance booking post.** After the first update past 12 AM IST the app posts that day's advance booking, in the live post's own table format, titled like `KeralaBoxOffice · Dec11Fri · ₹37L Advance (19.6K Bookings) · ▲12%`.
 
 **Admin (moderators).** Movie names seen in the last 14 days. **Pin** keeps a movie in the Today top 5; **Hide** keeps a wrong or duplicate name out of everything, and **Unhide** brings it back.
 
@@ -36,14 +36,11 @@ Made for [r/kerala_boxoffice](https://www.reddit.com/r/kerala_boxoffice/), but a
 
 ### Settings
 
-| Setting                    | What it is for                                                                           |
-| -------------------------- | ---------------------------------------------------------------------------------------- |
-| Title                      | The title of the tracker post (also used for alert messages).                            |
-| Live post ID               | The Reddit post the app reads box office numbers from. See below.                        |
-| Crawler username           | The account that posts the nightly gross table. Only its comments are read.              |
-| Initial data (JSON)        | A one-time import of older days. It is imported when you save; clear the box afterwards. |
-| Daily advance booking post | Turn on the post after the 12 AM update. Off by default.                                 |
-| Daily post link            | The link at the bottom of the daily post.                                                |
+| Setting             | What it is for                                                                           |
+| ------------------- | ---------------------------------------------------------------------------------------- |
+| Title               | The title of the tracker post (also used for alert messages).                            |
+| Live post ID        | The Reddit post the app reads box office numbers from. See below.                        |
+| Initial data (JSON) | A one-time import of older days. It is imported when you save; clear the box afterwards. |
 
 ### The live post
 
@@ -79,7 +76,7 @@ Just after midnight the crawler posts the finished day's numbers as a comment wi
 | Movie | Shows | Occupancy↓ | Gross |
 ```
 
-on a post titled like `#Kerala #BoxOffice Dec10Thu …`. Comments by the **Crawler username** are read and become that day's final numbers.
+on a post titled like `#Kerala #BoxOffice Dec10Thu …`. Comments by the account that writes the live post are read and become that day's final numbers.
 
 ### Importing older days
 

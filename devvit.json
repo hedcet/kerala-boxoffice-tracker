@@ -48,25 +48,6 @@
   "server": {},
   "settings": {
     "subreddit": {
-      "crawlerUser": {
-        "defaultValue": "",
-        "helpText": "Account that posts the nightly gross table; final day numbers are read only from it",
-        "label": "Crawler username",
-        "placeholder": "HedCET",
-        "type": "string"
-      },
-      "dailyPost": {
-        "defaultValue": false,
-        "helpText": "After the 12 AM update: one post with that day's advance booking",
-        "label": "Daily advance booking post",
-        "type": "boolean"
-      },
-      "footerLink": {
-        "defaultValue": "rebrand.ly/kbo-live",
-        "helpText": "Link at the bottom of the daily post",
-        "label": "Daily post link",
-        "type": "string"
-      },
       "initialData": {
         "defaultValue": "",
         "helpText": "One-time history import (JSON from scripts/backfill.mjs); clear it after saving",

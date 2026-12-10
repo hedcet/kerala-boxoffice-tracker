@@ -5,13 +5,13 @@
 //   | # | Movie | Date | Shows | Occupancy↓ | Gross |   (the live post's rows for that date)
 //   [rebrand.ly/kbo-live](https://rebrand.ly/kbo-live) · last updated at …
 
-import {context, reddit, redis, settings} from '@devvit/web/server'
+import {context, reddit, redis} from '@devvit/web/server'
 import {APP_NAME, count, inr, postDate} from '../shared/api.ts'
 import {claim, isHidden, midnightTotal} from './store.ts'
 import {addDays, istHour, type LiveTable, todayIST} from './table.ts'
 
 const posted = (date: string): string => `daily:${date}`
-const DEFAULT_LINK = 'rebrand.ly/kbo-live'
+const LINK = 'rebrand.ly/kbo-live'
 
 /** "▲12%" / "▼8%", or '' when there is nothing to compare with. */
 export function changeText(now: number, before: number | null): string {
@@ -53,10 +53,10 @@ export function dailyText(
   return {gross, text: [lines, footer].filter(Boolean).join('\n\n'), title}
 }
 
-/** Posts today's advance booking once (if switched on in settings). */
+/** Posts today's advance booking once, from the first update after 12 AM IST. */
 export async function postDaily(table: LiveTable): Promise<void> {
   const sub = context.subredditName
-  if (!sub || !(await settings.get<boolean>('dailyPost'))) return
+  if (!sub) return
   const date = todayIST()
   // only the 12 AM update of today: an older table would post stale numbers
   if (istHour(table.updated) >= 2 || todayIST(new Date(table.updated)) !== date)
@@ -68,9 +68,7 @@ export async function postDaily(table: LiveTable): Promise<void> {
   const before = yesterday
     ? Number(yesterday)
     : await midnightTotal(addDays(date, -1))
-  const link =
-    (await settings.get<string>('footerLink'))?.trim() ?? DEFAULT_LINK
-  const out = dailyText(date, table, hidden, before, link)
+  const out = dailyText(date, table, hidden, before, LINK)
   if (!out) return
   const expiration = new Date(Date.now() + 3 * 86_400_000)
   // two requests at once: only one posts

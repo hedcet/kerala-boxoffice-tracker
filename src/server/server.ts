@@ -178,15 +178,15 @@ async function validateInitialData(body: unknown): Promise<Validation> {
 /**
  * A new comment. The crawler's nightly gross table gives a day's final numbers.
  * The comment is read again from Reddit (the request body is not trusted) and
- * only the configured crawler account is accepted.
+ * accepted only from the account that writes the live post (the crawler).
  */
 async function onComment(body: unknown): Promise<void> {
   const id = (body as {comment?: {id?: string}}).comment?.id
-  const crawler = ((await settings.get<string>('crawlerUser')) ?? '')
-    .trim()
-    .replace(/^u\//i, '')
-    .toLowerCase()
-  if (!id || !crawler) return
+  const live = postId((await settings.get<string>('livePost')) ?? '')
+  if (!id || !live) return
+  const crawler = (
+    await reddit.getPostById(live as `t3_${string}`)
+  ).authorName.toLowerCase()
   const c = await reddit.getCommentById(
     (id.startsWith('t1_') ? id : `t1_${id}`) as `t1_${string}`,
   )
