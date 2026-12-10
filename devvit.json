@@ -6,7 +6,7 @@
   "menu": {
     "items": [
       {
-        "description": "Open or create the tracker post",
+        "description": "Kerala Box Office: Live Tracking & Alerts for Reddit communities",
         "endpoint": "/internal/on/menu/new-post",
         "forUserType": "moderator",
         "label": "Add KeralaBoxOffice Tracker",
