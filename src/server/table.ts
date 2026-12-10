@@ -148,7 +148,7 @@ export type FinalRow = {
 }
 
 /**
- * The crawler's nightly gross post: title "#Kerala #BoxOffice Dec10Thu #Mayan …",
+ * The crawler's daily gross post: title "#Kerala #BoxOffice Dec10Thu #Mayan …",
  * stickied comment "| Movie | Shows | Occupancy↓ | Gross |" with cells like
  * "[Mayan](…) D8". Returns the day's final numbers, or null when it is not one.
  */

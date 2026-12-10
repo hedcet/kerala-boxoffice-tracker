@@ -1,5 +1,5 @@
 // Every live post update is kept (12 AM, 10 AM, 1 PM, 4 PM), plus the final
-// numbers of each day from the crawler's nightly gross post. Hidden names are
+// numbers of each day from the crawler's daily gross post. Hidden names are
 // left out of everything people see; pins only change the Today tab.
 //
 // Redis layout
@@ -103,7 +103,7 @@ export async function saveLive(t: LiveTable): Promise<boolean> {
   return true
 }
 
-/** Saves a finished day's final numbers (the nightly gross post). */
+/** Saves a finished day's final numbers (the daily gross post). */
 export async function saveFinal(date: string, rows: FinalRow[]): Promise<void> {
   if (!rows.length) return
   // the day number is not in the gross post: take it from the snapshots

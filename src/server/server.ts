@@ -176,7 +176,7 @@ async function validateInitialData(body: unknown): Promise<Validation> {
 }
 
 /**
- * A new comment. The crawler's nightly gross table gives a day's final numbers.
+ * A new comment. The crawler's daily gross table gives a day's final numbers.
  * The comment is read again from Reddit (the request body is not trusted) and
  * accepted only from the account that writes the live post (the crawler).
  */

@@ -68,7 +68,7 @@ The app checks the post:
 
 Every update is kept, so ▲/▼ compares the same update time on different days.
 
-### The nightly gross post
+### The daily gross post
 
 Just after midnight the crawler posts the finished day's numbers as a comment with this table:
 
@@ -116,7 +116,7 @@ Where things live:
 - `public/index.html`: the page shell
 - `src/client`: the page code
 - `src/server`: the app server
-  - `table.ts` reads the live post and the nightly gross table
+  - `table.ts` reads the live post and the daily gross table
   - `store.ts` stores the numbers and builds the views
   - `watch.ts` handles the bell and alerts
   - `daily.ts` builds the daily advance booking post

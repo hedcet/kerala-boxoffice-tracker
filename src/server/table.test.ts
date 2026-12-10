@@ -57,7 +57,7 @@ test('live post', () => {
   assert.equal(t.rows[2]?.date, '2026-12-11')
 })
 
-test('nightly gross post', () => {
+test('daily gross post', () => {
   const body = `last updated at 2026-12-11T00:05:00+05:30
 
 | Movie | Shows | Occupancy↓ | Gross |
