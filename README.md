@@ -96,7 +96,7 @@ Each movie is `[day number, shows, bookings, occupancy %, gross ₹]`. `scripts/
 Good to know:
 
 - Imported days count as final numbers. Importing the same day again replaces it.
-- Imported days don't trigger alerts.
+- Import before members turn on alerts: older totals then count as already announced.
 - Only movies in 15+ cinemas with 30+ shows are tracked, and only online bookings are counted, so totals are lower than the real collection.
 
 ## For developers

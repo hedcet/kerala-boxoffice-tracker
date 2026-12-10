@@ -15,7 +15,7 @@
   "engines": {
     "node": ">=24.0.0"
   },
-  "homepage": "https://github.com/hedcet/kerala-boxoffice-tracker",
+  "homepage": "https://developers.reddit.com/apps/kerala-boxoffice",
   "keywords": [
     "reddit",
     "devvit",
@@ -45,5 +45,8 @@
     "watch": "sh -c 'trap \"kill 0\" exit; npm run build:client -- --watch=forever& npm run build:server -- --watch=forever& wait' --"
   },
   "type": "module",
-  "version": "1.0.0"
+  "version": "1.0.0",
+  "volta": {
+    "node": "26.13.0"
+  }
 }
