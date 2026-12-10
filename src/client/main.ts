@@ -502,7 +502,7 @@ async function start(): Promise<void> {
   }
   if (!init.dates.length) {
     app.innerHTML =
-      '<div class="empty">No data yet. A mod sets the live post ID in the app settings.</div>'
+      '<div class="empty">Waiting for the first box office update.</div>'
     return
   }
   date =
