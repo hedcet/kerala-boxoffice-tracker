@@ -157,8 +157,7 @@ async function validateLivePost(body: unknown): Promise<Validation> {
     return {error: 'Post not found', success: false}
   }
   const table = parseLive(text)
-  if (!table.rows.length)
-    return {error: 'No box office table found', success: false}
+  if (!table.rows.length) return {error: 'Post has no table', success: false}
   return {success: true} // read by the next sync (with alerts and the daily post)
 }
 
