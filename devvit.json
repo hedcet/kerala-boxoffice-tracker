@@ -50,14 +50,12 @@
     "subreddit": {
       "initialData": {
         "defaultValue": "",
-        "helpText": "One-time import on save; clear after",
         "label": "Initial data (JSON)",
         "type": "paragraph",
         "validationEndpoint": "/internal/settings/initial-data"
       },
       "livePost": {
         "defaultValue": "",
-        "helpText": "Post to read numbers from",
         "label": "Live post ID",
         "placeholder": "1nccqjv",
         "type": "string",
@@ -65,7 +63,6 @@
       },
       "postTitle": {
         "defaultValue": "🎬 KeralaBoxOffice Tracker",
-        "helpText": "Shown as the post title",
         "label": "Title",
         "type": "string"
       }
