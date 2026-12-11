@@ -405,13 +405,9 @@ async function drawMovie(name: string): Promise<void> {
   barTips(
     'mbars',
     '.mcol',
-    m.days.map(d =>
-      [
-        dayLabel(d.dn),
+    m.days.map(
+      d =>
         `${postDate(d.date)} · ${inr(d.gross)} ${d.advance ? 'Advance' : 'Tracked'} (${count(d.booked)} Bookings)`,
-      ]
-        .filter(Boolean)
-        .join(' '),
     ),
   )
   const weeksEl = document.getElementById('weeks') as HTMLElement
