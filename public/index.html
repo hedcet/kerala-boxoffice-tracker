@@ -324,6 +324,15 @@
       border-bottom: 1px solid var(--line-soft);
       cursor: pointer;
     }
+    /* hover: the row tints, as CBFC Tracker's search results */
+    @media (hover: hover) {
+      .row:hover {
+        background: var(--card);
+        margin: 0 -6px;
+        padding: 6px;
+        border-radius: 6px;
+      }
+    }
     .row .l1 {
       display: flex;
       justify-content: space-between;
