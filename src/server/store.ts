@@ -310,7 +310,8 @@ export async function dash(date: string, today: string): Promise<DashRsp> {
       release: [...r.values()].some(x => x.dn === 1),
     })
   }
-  const done = chart.filter(x => !x.adv && x.gross > 0)
+  // finished days only: today's partial number would pull the average down
+  const done = chart.filter(x => x.date < today && x.gross > 0)
   return {
     avg: done.length ? done.reduce((s, x) => s + x.gross, 0) / done.length : 0,
     booked: t.booked,
