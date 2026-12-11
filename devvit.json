@@ -62,7 +62,7 @@
         "validationEndpoint": "/internal/settings/live-post"
       },
       "postTitle": {
-        "defaultValue": "KeralaBoxOffice: Live Tracking & Alerts",
+        "defaultValue": "🎬 KeralaBoxOffice: Live Tracking & Alerts",
         "label": "Title",
         "type": "string"
       }
