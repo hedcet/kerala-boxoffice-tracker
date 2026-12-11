@@ -300,8 +300,12 @@ async function drawToday(): Promise<void> {
   const rest = document.getElementById('rest') as HTMLElement
   const section = app.querySelector<HTMLElement>('section.rows')
   const names = [...t.rest]
+  // the names list always keeps room for its 2 lines, so every date fits the
+  // same number of rows (a short list doesn't make room for an extra one)
+  const lh = Number.parseFloat(getComputedStyle(rest).lineHeight)
+  if (lh) rest.style.minHeight = `${2 * lh}px`
   const fill = (): void => {
-    rest.style.display = names.length ? '' : 'none'
+    rest.style.visibility = names.length ? '' : 'hidden'
     rest.innerHTML = fitList(rest, names)
       .map(s => {
         if (/^\+\d+$/.test(s)) return `<span class="more">${s}</span>`
