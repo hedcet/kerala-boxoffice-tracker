@@ -130,7 +130,7 @@ function notesText(notes: [string, State][], url: string): string {
 }
 
 const digestHead = (n: number, m: Mode['m']): string =>
-  `📦 **${n} update${n === 1 ? '' : 's'}, grouped** · ${
+  `📦 **${n} Update${n === 1 ? '' : 's'}** · ${
     m === 'daily'
       ? `Max ${PER_DAY} messages/day`
       : `Max ${PER_HOUR} messages/hour`

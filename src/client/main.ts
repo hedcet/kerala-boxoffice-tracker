@@ -228,10 +228,10 @@ async function drawDash(): Promise<void> {
   }
   app.innerHTML = `${tabs()}${dateRow()}
     <section class="card">
-      <span class="mute" style="font-size:12px">${postDate(d.date)} · ${d.movies} movies</span>
+      <span class="mute" style="font-size:12px">${postDate(d.date)} · ${d.movies} Movies</span>
       <span class="big num">${inr(d.gross)}</span>
       <div class="meter"><div class="track"><i style="width:${Math.min(d.occ, 100).toFixed(1)}%"></i></div><b class="num" style="font-size:12px">${d.occ.toFixed(1)}%</b></div>
-      <span style="font-size:13px">${count(d.shows)} shows · ${count(d.booked)} bookings${d.change == null ? '' : ` · ${change(d.change)}`}</span>
+      <span style="font-size:13px">${count(d.shows)} Shows · ${count(d.booked)} Bookings${d.change == null ? '' : ` · ${change(d.change)}`}</span>
     </section>
     <section class="chart">
       <div class="legend"><span>Last 14 days</span><span class="tip" hidden></span><span class="keys"><span><i class="sw" style="height:2px;width:12px;background:var(--blue)"></i>Last week</span><span><i class="dot"></i>Release</span><span><i style="width:12px;border-top:1px dashed var(--mute)"></i>Avg ${inr(d.avg)}</span></span></div>
@@ -287,7 +287,7 @@ async function drawToday(): Promise<void> {
       r => `<a class="row" data-movie="${esc(r.name)}">
         <div class="l1"><span class="name"><span class="faint" style="font-weight:500">${r.rank}</span> ${esc(r.name)} ${dayLabel(r.dn) ? `<span class="faint" style="font-weight:400;font-size:11px">(${dayLabel(r.dn)})</span>` : ''}</span><b class="num">${inr(r.gross)}</b></div>
         <div class="meter"><div class="track thin"><i style="width:${Math.min(r.occ, 100).toFixed(1)}%"></i></div><span class="pct num">${r.occ.toFixed(r.occ < 10 ? 2 : 1)}%</span></div>
-        <div class="l3">${count(r.shows)} shows · ${count(r.booked)} bookings${r.change == null ? '' : ` · ${change(r.change)}`}</div>
+        <div class="l3">${count(r.shows)} Shows · ${count(r.booked)} Bookings${r.change == null ? '' : ` · ${change(r.change)}`}</div>
       </a>`,
     )
     .join('')
