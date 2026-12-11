@@ -274,7 +274,9 @@ function barTips(plotId: string, sel: string, texts: string[]): void {
     c.onpointerleave = e => {
       if (e.pointerType === 'mouse') show(-1)
     }
-    c.onclick = () => show(on === i ? -1 : i)
+    // touch: tap toggles; mouse: hover already shows it, a click keeps it
+    c.onclick = e =>
+      show((e as PointerEvent).pointerType !== 'mouse' && on === i ? -1 : i)
   }
 }
 
