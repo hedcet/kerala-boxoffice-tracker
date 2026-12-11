@@ -196,7 +196,7 @@ async function onComment(body: unknown): Promise<void> {
   if (c.authorName.toLowerCase() !== crawler) return
   const p = await reddit.getPostById(c.postId as `t3_${string}`)
   const pattern =
-    (await settings.get<string>('grossTitle'))?.trim() || GROSS_TITLE
+    (await settings.get<string>('grossTitlePattern'))?.trim() || GROSS_TITLE
   const final = parseFinal(p.title, c.body, new Date(), pattern)
   if (!final) return
   await saveFinal(final.date, final.rows)
