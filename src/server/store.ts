@@ -236,8 +236,10 @@ function rowsAtHour(c: Cache, date: string, hour: number): Map<string, Row> {
   const at = sameDay(d, date)
     .filter(([iso]) => istHour(iso) <= hour)
     .at(-1)
-  const src = at?.[1] ?? d.final ?? d.snaps.at(-1)?.[1] ?? new Map()
-  return new Map([...src].filter(([raw]) => !c.hidden.has(raw)))
+  // no update from that day at the same time: nothing to compare (no ▲/▼),
+  // never a whole finished day against a morning figure
+  if (!at) return new Map()
+  return new Map([...at[1]].filter(([raw]) => !c.hidden.has(raw)))
 }
 
 /** The date's own 12 AM update (its advance booking), if stored. */
