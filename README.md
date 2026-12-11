@@ -10,23 +10,23 @@ Made for [r/kerala_boxoffice](https://www.reddit.com/r/kerala_boxoffice/), but a
 
 ## What it does
 
-**Dashboard.** Pick a date (5 days back, today, or tomorrow's advance) to see the total gross, number of movies, shows, bookings and occupancy, with ▲/▼ against the day before at the same update time. Below, the last 14 days as bars, with the same day last week, release days and the 14-day average.
+**Dashboard.** Pick a date (5 days back, today, or tomorrow's advance) to see the total gross, number of movies, shows, bookings and occupancy, with ▲/▼ against the day before at the same update time. Below, the last 14 days as bars, with the same day last week, release days and the 14-day average. Tap a bar (or hover with a mouse) to see that day, like `Dec10Thu · ₹1.9Cr Tracked (1.1L Bookings)` (`Advance` for tomorrow).
 
 **Movies.** The top 5 movies by bookings, each with gross, occupancy, shows, bookings and ▲/▼. The rest are listed by name in two lines, then `+N`. Tap any movie to open it.
 
-**Movie page.** Total, best day and tomorrow's advance. Gross for every day of the run, each bar split into **Advance** (booked by 12 AM) and **Live** (booked during the day), and faded when shows were emptier. A dashed line marks each ₹10Cr reached, and week totals run below (W1 = release day to the first Sunday).
+**Movie page.** Total, best day, and tomorrow's advance (or today's, or the latest day tracked). Gross for every day of the run, each bar split into **Advance** (booked by 12 AM) and **Live** (booked during the day), and faded when shows were emptier. Tap a bar for the same day text as the dashboard. A dashed line marks each ₹10Cr reached, and week totals run below (W1 = release day to the first Sunday).
 
 **Alerts.** Tap 🔔 on a movie page. Messages arrive in a single modmail conversation from the subreddit:
 
 - 🔔 when you turn alerts on, 🔕 when you turn them off
 - one message each time the movie's total (all days so far plus tomorrow's advance) passes another ₹10Cr, for example `Mayan · ₹30.5Cr Tracked (1.6L Bookings)` (`Advance` before release)
-- On busy days you won't be flooded: after 2 alerts in an hour (or 8 in a day), alerts are bundled into one 📦 message per hour (or per day). Instant alerts come back once it calms down.
+- On busy days you won't be flooded: after 2 alerts in an hour (or 8 in a day), alerts are bundled into one 📦 message per hour (or per day), headed like `📦 3 Updates · Max 2 messages/hour`. Instant alerts come back once it calms down.
 - A movie gone from the live post for 14 days stops sending alerts on its own.
 - If you reply, you get a short automatic note (🤖) and the conversation is archived, so modmail stays clean.
 
 **Daily advance booking post.** When the live post updates between 12:00 and 12:15 AM IST, the app posts that day's advance booking, in the live post's own table format, titled like `KeralaBoxOffice · Dec11Fri · ₹37L Advance (19.6K Bookings) · ▲12%`.
 
-**Admin (moderators).** Movie names seen in the last 14 days. **Pin** keeps a movie in the Today top 5; **Hide** keeps a wrong or duplicate name out of everything, and **Unhide** brings it back.
+**Admin (moderators).** Movie names seen in the last 14 days. **Pin** keeps a movie in the Movies top 5; **Hide** keeps a wrong or duplicate name out of everything, and **Unhide** brings it back.
 
 ## Setting it up (moderators)
 
