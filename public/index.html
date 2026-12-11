@@ -213,6 +213,24 @@
       font-size: 11px;
       color: var(--mute);
     }
+    .legend {
+      position: relative;
+    }
+    .legend .tip {
+      position: absolute;
+      inset: 0;
+      background: var(--bg);
+      color: var(--ink);
+      font-weight: 600;
+    }
+    .legend .tip[hidden] {
+      display: none;
+    }
+    .col.sel,
+    .mcol.sel {
+      background: color-mix(in srgb, var(--mute) 18%, transparent);
+      border-radius: 4px 4px 0 0;
+    }
     .legend span {
       display: flex;
       align-items: center;

@@ -302,10 +302,12 @@ export async function dash(date: string, today: string): Promise<DashRsp> {
     const lw = c.data.has(addDays(d, -7))
       ? sum(rowsOf(c, addDays(d, -7)).values()).gross
       : null
+    const day = sum(r.values())
     chart.push({
       adv: k === 1,
+      booked: day.booked,
       date: d,
-      gross: sum(r.values()).gross,
+      gross: day.gross,
       lastWeek: lw,
       release: [...r.values()].some(x => x.dn === 1),
     })
@@ -376,6 +378,7 @@ export async function movieDays(
     out.push({
       adv: advanceOf(c, d, name),
       advance: d > today,
+      booked: r.booked,
       date: d,
       dn: r.dn,
       gross: r.gross,

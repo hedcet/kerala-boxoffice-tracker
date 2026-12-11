@@ -234,13 +234,48 @@ async function drawDash(): Promise<void> {
       <span style="font-size:13px">${count(d.shows)} shows · ${count(d.booked)} bookings${d.change == null ? '' : ` · ${change(d.change)}`}</span>
     </section>
     <section class="chart">
-      <div class="legend"><span>Last 14 days</span><span class="keys"><span><i class="sw" style="height:2px;width:12px;background:var(--blue)"></i>Last week</span><span><i class="dot"></i>Release</span><span><i style="width:12px;border-top:1px dashed var(--mute)"></i>Avg ${inr(d.avg)}</span></span></div>
-      <div class="plot" style="gap:3px">${cols}<div class="avg" style="bottom:${(d.avg / max) * 100}%"></div></div>
+      <div class="legend"><span>Last 14 days</span><span class="tip" hidden></span><span class="keys"><span><i class="sw" style="height:2px;width:12px;background:var(--blue)"></i>Last week</span><span><i class="dot"></i>Release</span><span><i style="width:12px;border-top:1px dashed var(--mute)"></i>Avg ${inr(d.avg)}</span></span></div>
+      <div class="plot" id="plot" style="gap:3px">${cols}<div class="avg" style="bottom:${(d.avg / max) * 100}%"></div></div>
       <div class="dots" style="gap:3px;height:6px">${dots}</div>
       <div class="xaxis"><span>${at(0)}</span><span>${at(7)}</span><span>${at(-1)}</span></div>
     </section>
     ${footer()}`
+  barTips(
+    'plot',
+    '.col',
+    d.chart.map(
+      c =>
+        `${postDate(c.date)} · ${inr(c.gross)} ${c.adv ? 'Advance' : 'Tracked'} (${count(c.booked)} Bookings)`,
+    ),
+  )
   wireTop()
+}
+
+/**
+ * Tap (or hover) a bar: its numbers replace the chart's legend line; tapping
+ * the same bar again, or the mouse leaving it, hides them.
+ */
+function barTips(plotId: string, sel: string, texts: string[]): void {
+  const plot = document.getElementById(plotId)
+  const tip = plot?.closest('.chart')?.querySelector<HTMLElement>('.tip')
+  if (!plot || !tip) return
+  const cols = [...plot.querySelectorAll<HTMLElement>(sel)]
+  let on = -1
+  const show = (i: number): void => {
+    on = i
+    for (const [k, c] of cols.entries()) c.classList.toggle('sel', k === i)
+    tip.hidden = i < 0
+    tip.textContent = texts[i] ?? ''
+  }
+  for (const [i, c] of cols.entries()) {
+    c.onpointerenter = e => {
+      if (e.pointerType === 'mouse') show(i)
+    }
+    c.onpointerleave = e => {
+      if (e.pointerType === 'mouse') show(-1)
+    }
+    c.onclick = () => show(on === i ? -1 : i)
+  }
 }
 
 /* ---------------- Today ---------------- */
@@ -357,7 +392,7 @@ async function drawMovie(name: string): Promise<void> {
       ${third ? `<div class="tile"><b class="num">${inr(third.gross)}</b><span>${[dayLabel(third.dn), third.kind].filter(Boolean).join(' ')}</span></div>` : ''}
     </div>
     <section class="chart">
-      <div class="legend" style="justify-content:flex-end"><span style="font-size:11px">Gross per day</span><span class="keys" style="font-size:10px"><span><i class="sw" style="background:var(--amber-dim)"></i>Advance</span><span><i class="sw" style="background:var(--amber)"></i>Live</span></span></div>
+      <div class="legend" style="justify-content:flex-end"><span class="tip" hidden></span><span style="font-size:11px">Gross per day</span><span class="keys" style="font-size:10px"><span><i class="sw" style="background:var(--amber-dim)"></i>Advance</span><span><i class="sw" style="background:var(--amber)"></i>Live</span></span></div>
       <div class="mplot"><div class="yaxis">${ylab}</div><div class="mbars" id="mbars" style="gap:${gap}px">${grid}${bars}</div></div>
       <div class="axisrow"><span></span><div class="mlabels" id="mlabels"></div></div>
       <div class="axisrow"><span></span><div class="mx" style="gap:${gap}px">${x}</div></div>
@@ -365,6 +400,18 @@ async function drawMovie(name: string): Promise<void> {
     </section>
     ${footer()}`
   drawMilestones(m, gap)
+  barTips(
+    'mbars',
+    '.mcol',
+    m.days.map(d =>
+      [
+        dayLabel(d.dn),
+        `${postDate(d.date)} · ${inr(d.gross)} ${d.advance ? 'Advance' : 'Tracked'} (${count(d.booked)} Bookings)`,
+      ]
+        .filter(Boolean)
+        .join(' '),
+    ),
+  )
   const weeksEl = document.getElementById('weeks') as HTMLElement
   weeksEl.innerHTML = fitList(
     weeksEl,

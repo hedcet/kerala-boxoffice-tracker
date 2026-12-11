@@ -31,6 +31,7 @@ export type DashRsp = {
   chart: {
     date: string
     gross: number
+    booked: number
     lastWeek: number | null
     release: boolean
     adv: boolean // tomorrow: advance only
@@ -63,6 +64,7 @@ export type MovieRsp = {
     date: string
     dn: number
     gross: number
+    booked: number
     adv: number // part booked by the 12 AM update (0 = unknown)
     occ: number
     advance: boolean // tomorrow

@@ -51,6 +51,7 @@ test('daily post', () => {
 const day = (date: string, dn: number, gross: number, advance = false) => ({
   adv: 0,
   advance,
+  booked: 0,
   date,
   dn,
   gross,
