@@ -48,6 +48,13 @@
   "server": {},
   "settings": {
     "subreddit": {
+      "grossTitle": {
+        "defaultValue": "#Kerala #BoxOffice {date}",
+        "label": "Daily gross post title",
+        "placeholder": "#Kerala #BoxOffice {date}",
+        "type": "string",
+        "validationEndpoint": "/internal/settings/gross-title"
+      },
       "initialData": {
         "defaultValue": "",
         "label": "Initial data (JSON)",

@@ -143,6 +143,7 @@ export const Endpoint = {
   OnSchedulerDaily: 'internal/scheduler/daily',
   OnSchedulerSync: 'internal/scheduler/sync',
   Today: 'api/today',
+  ValidateGrossTitle: 'internal/settings/gross-title',
   ValidateInitialData: 'internal/settings/initial-data',
   ValidateLivePost: 'internal/settings/live-post',
 } as const
@@ -162,6 +163,7 @@ export const EndpointMethod = {
   [Endpoint.OnSchedulerDaily]: 'POST',
   [Endpoint.OnSchedulerSync]: 'POST',
   [Endpoint.Today]: 'GET',
+  [Endpoint.ValidateGrossTitle]: 'POST',
   [Endpoint.ValidateInitialData]: 'POST',
   [Endpoint.ValidateLivePost]: 'POST',
 } as const satisfies {[endpoint: string]: 'GET' | 'POST'}

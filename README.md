@@ -36,11 +36,12 @@ Made for [r/kerala_boxoffice](https://www.reddit.com/r/kerala_boxoffice/), but a
 
 ### Settings
 
-| Setting             | What it is for                                                                           |
-| ------------------- | ---------------------------------------------------------------------------------------- |
-| Title               | The title of the tracker post (also used for alert messages).                            |
-| Live post ID        | The Reddit post the app reads box office numbers from. See below.                        |
-| Initial data (JSON) | A one-time import of older days. It is imported when you save; clear the box afterwards. |
+| Setting                | What it is for                                                                                         |
+| ---------------------- | ------------------------------------------------------------------------------------------------------ |
+| Title                  | The title of the tracker post (also used for alert messages).                                          |
+| Live post ID           | The Reddit post the app reads box office numbers from. See below.                                      |
+| Daily gross post title | Title pattern of the daily gross post; `{date}` is like Dec10Thu. Default `#Kerala #BoxOffice {date}`. |
+| Initial data (JSON)    | A one-time import of older days. It is imported when you save; clear the box afterwards.               |
 
 ### The live post
 
@@ -76,7 +77,7 @@ Just after midnight the crawler posts the finished day's numbers as a comment wi
 | Movie | Shows | Occupancy↓ | Gross |
 ```
 
-on a post titled like `#Kerala #BoxOffice Dec10Thu …`. Comments by the account that writes the live post are read and become that day's final numbers.
+on a post whose title matches **Daily gross post title** (default `#Kerala #BoxOffice {date}`, e.g. `#Kerala #BoxOffice Dec10Thu …`). Comments by the account that writes the live post are read and become that day's final numbers.
 
 ### Importing older days
 

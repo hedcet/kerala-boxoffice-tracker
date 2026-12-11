@@ -29,12 +29,14 @@ import {
   weeks,
 } from './store.ts'
 import {
+  GROSS_TITLE,
   inDailyWindow,
   istHour,
   type LiveTable,
   parseFinal,
   parseLive,
   postId,
+  titleRegex,
   todayIST,
 } from './table.ts'
 import {
@@ -193,7 +195,9 @@ async function onComment(body: unknown): Promise<void> {
   )
   if (c.authorName.toLowerCase() !== crawler) return
   const p = await reddit.getPostById(c.postId as `t3_${string}`)
-  const final = parseFinal(p.title, c.body)
+  const pattern =
+    (await settings.get<string>('grossTitle'))?.trim() || GROSS_TITLE
+  const final = parseFinal(p.title, c.body, new Date(), pattern)
   if (!final) return
   await saveFinal(final.date, final.rows)
   console.log(`final numbers ${final.date}: ${final.rows.length} movies`)
@@ -263,6 +267,7 @@ async function route(req: IncomingMessage, out: ServerResponse): Promise<void> {
     Endpoint.Admin,
     Endpoint.AdminAct,
     Endpoint.OnMenuNewPost,
+    Endpoint.ValidateGrossTitle,
     Endpoint.ValidateInitialData,
     Endpoint.ValidateLivePost,
   ]
@@ -359,6 +364,14 @@ async function route(req: IncomingMessage, out: ServerResponse): Promise<void> {
     case Endpoint.ValidateLivePost:
       rsp = await validateLivePost(await readJson(req))
       break
+    case Endpoint.ValidateGrossTitle: {
+      const v = settingValue(await readJson(req))
+      rsp =
+        !v || titleRegex(v)
+          ? {success: true}
+          : {error: 'Must include {date}', success: false}
+      break
+    }
     case Endpoint.ValidateInitialData:
       rsp = await validateInitialData(await readJson(req))
       break

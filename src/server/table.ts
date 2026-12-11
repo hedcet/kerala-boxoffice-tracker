@@ -154,17 +154,37 @@ export type FinalRow = {
   gross: number
 }
 
+/** Default title pattern of the daily gross post; {date} is like Dec10Thu. */
+export const GROSS_TITLE = '#Kerala #BoxOffice {date}'
+
 /**
- * The crawler's daily gross post: title "#Kerala #BoxOffice Dec10Thu #Mayan …",
- * stickied comment "| Movie | Shows | Occupancy↓ | Gross |" with cells like
- * "[Mayan](…) D8". Returns the day's final numbers, or null when it is not one.
+ * A title pattern → regex: the text is matched as written (spaces loosely) at
+ * the start of the title; {date} is the day, like Dec10Thu. Null without {date}.
+ */
+export function titleRegex(pattern: string): RegExp | null {
+  const p = pattern.trim()
+  if (!p.includes('{date}')) return null
+  const [before = '', after = ''] = p.split('{date}', 2)
+  const esc = (s: string): string =>
+    s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&').replace(/\s+/g, '\\s+')
+  return new RegExp(
+    `^${esc(before)}([A-Z][a-z]{2})(\\d{1,2})([A-Z][a-z]{2})${esc(after)}`,
+  )
+}
+
+/**
+ * The crawler's daily gross post: title like "#Kerala #BoxOffice Dec10Thu #Mayan …"
+ * (pattern in settings), stickied comment "| Movie | Shows | Occupancy↓ | Gross |"
+ * with cells like "[Mayan](…) **D8**". Returns the day's final numbers, or null
+ * when it is not one.
  */
 export function parseFinal(
   title: string,
   body: string,
   now: Date = new Date(),
+  pattern: string = GROSS_TITLE,
 ): {date: string; rows: FinalRow[]} | null {
-  const tag = /#BoxOffice\s+([A-Z][a-z]{2})(\d{1,2})([A-Z][a-z]{2})/.exec(title)
+  const tag = titleRegex(pattern)?.exec(title.trim())
   if (!tag?.[1] || !tag[2]) return null
   const day = parseDay(`${tag[1]}${tag[2]}${tag[3]}`, now)
   if (!day) return null

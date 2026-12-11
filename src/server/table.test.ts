@@ -9,6 +9,7 @@ import {
   parseFinal,
   parseLive,
   postId,
+  titleRegex,
 } from './table.ts'
 
 const POST = `last updated at 2026-12-10T16:01:06+05:30
@@ -101,4 +102,33 @@ test('post id', () => {
     't3_1nccqjv',
   )
   assert.equal(postId('not a/link'), '')
+})
+
+test('daily gross post title pattern', () => {
+  const body = `| Movie | Shows | Occupancy↓ | Gross |
+| :- | -: | -: | -: |
+| [Mayan](https://x/Mayan) **D8** | 1.3K | 52K(14.2%) | ₹91L |`
+  // default pattern
+  assert.equal(
+    parseFinal('#Kerala #BoxOffice Dec10Thu #Mayan', body)?.date,
+    '2026-12-10',
+  )
+  // a custom pattern
+  const custom = 'Kerala Box Office | {date} gross'
+  assert.equal(
+    parseFinal(
+      'Kerala Box Office | Dec10Thu gross · 11 movies',
+      body,
+      undefined,
+      custom,
+    )?.date,
+    '2026-12-10',
+  )
+  assert.equal(
+    parseFinal('#Kerala #BoxOffice Dec10Thu', body, undefined, custom),
+    null,
+  )
+  // must start with the pattern; {date} is required
+  assert.equal(parseFinal('Re: #Kerala #BoxOffice Dec10Thu', body), null)
+  assert.equal(titleRegex('#Kerala #BoxOffice'), null)
 })
