@@ -606,6 +606,15 @@
     .list label:last-child {
       border-bottom: 0;
     }
+    /* hover: the row tints, as on the Movies tab */
+    @media (hover: hover) {
+      .list label:hover {
+        background: var(--card);
+        margin: 0 -6px;
+        padding: 0 6px;
+        border-radius: 6px;
+      }
+    }
     .list label.hidden {
       opacity: 0.5;
     }
