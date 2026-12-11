@@ -42,8 +42,8 @@ const ICON = {
   next: svg('<path d="m9 18 6-6-6-6"/>'),
   pin: svg('<path d="M12 17v5M9 3h6l-1 6 4 4v2H6v-2l4-4z"/>'),
   prev: svg('<path d="m15 18-6-6 6-6"/>'),
-  shield: svg(
-    '<path d="M12 3l8 3v6c0 4.5-3.4 8.3-8 9-4.6-.7-8-4.5-8-9V6z"/><path d="M9 12l2 2 4-4"/>',
+  sliders: svg(
+    '<path d="M4 6h9M17 6h3M4 12h3M11 12h9M4 18h11M19 18h1"/><circle cx="15" cy="6" r="2"/><circle cx="9" cy="12" r="2"/><circle cx="17" cy="18" r="2"/>',
   ),
   ticket: svg(
     '<path d="M3 8a2 2 0 0 0 2-2h14a2 2 0 0 0 2 2v2a2 2 0 0 0 0 4v2a2 2 0 0 0-2 2H5a2 2 0 0 0-2-2v-2a2 2 0 0 0 0-4z"/><path d="M14 6v12" stroke-dasharray="2 2"/>',
@@ -165,7 +165,7 @@ function tabs(): string {
     ['dash', ICON.dash, 'Dashboard'],
     ['today', ICON.ticket, 'Movies'],
   ]
-  if (init.me.isMod) list.push(['admin', ICON.shield, 'Admin'])
+  if (init.me.isMod) list.push(['admin', ICON.sliders, 'Admin'])
   return `<nav class="tabs" role="tablist">${list
     .map(
       ([k, icon, label]) =>
