@@ -92,7 +92,7 @@ Paste a JSON object into **Initial data**, for example:
 }
 ```
 
-Each movie is `[day number, shows, bookings, occupancy %, gross ₹]`. `scripts/backfill.mjs` builds this for the last 14 days (21 at most) from the crawler's daily commits in [hedcet/boxoffice](https://github.com/hedcet/boxoffice).
+Each movie is `[day number, shows, bookings, occupancy %, gross ₹]`. `scripts/backfill.mjs` builds this for the last 28 days (60 at most) from the crawler's daily commits in [hedcet/boxoffice](https://github.com/hedcet/boxoffice).
 
 Good to know:
 
@@ -109,7 +109,7 @@ npm install && npx devvit login
 npm test                                     # type check, lint, unit tests, build
 npm run playtest                             # run it live on r/kerala_boxoffice_dev
 npm run upload                               # upload a new version
-node scripts/backfill.mjs 14 > initial.json  # older days for Initial data
+node scripts/backfill.mjs 28 > initial.json  # older days for Initial data
 ```
 
 Where things live:
