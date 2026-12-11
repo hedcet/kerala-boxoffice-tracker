@@ -374,11 +374,11 @@ async function drawMovie(name: string): Promise<void> {
   const todayRow = m.days.find(d => d.date === init.today)
   const last = m.days.filter(d => !d.advance).at(-1)
   const third = m.advance
-    ? {...m.advance, kind: 'advance'}
+    ? {...m.advance, kind: 'Advance'}
     : todayRow
-      ? {dn: todayRow.dn, gross: todayRow.gross, kind: 'advance'}
+      ? {dn: todayRow.dn, gross: todayRow.gross, kind: 'Advance'}
       : last
-        ? {dn: last.dn, gross: last.gross, kind: 'tracked'}
+        ? {dn: last.dn, gross: last.gross, kind: 'Tracked'}
         : null
   app.innerHTML = `
     <div class="head">
@@ -507,7 +507,7 @@ function drawAdmin(): void {
     )
     .join('')
   app.innerHTML = `${tabs()}
-    <div class="bar2"><span>Last 14 days${picked.length ? ` · <b style="color:var(--ink)">${picked.length}</b> selected` : ''}</span>
+    <div class="bar2"><span>Last 14 days${picked.length ? ` · <b style="color:var(--ink)">${picked.length}</b> Selected` : ''}</span>
       <span class="acts">
         <button class="icon${on}" id="pin" aria-label="Pin or unpin selected" ${off}>${ICON.pin}</button>
         <button class="icon${on}" id="hide" aria-label="${unhide ? 'Unhide' : 'Hide'} selected" ${off}>${unhide ? ICON.eye : ICON.eyeOff}</button>
