@@ -48,7 +48,7 @@ type State = 'on' | 'off'
 type Held = {lines: Line[]; msgs: number; notes: Record<string, State>}
 type Mode = {at: number; m: 'daily' | 'hourly'}
 
-export const DEFAULT_TITLE = `🎬 ${APP_NAME} Tracker`
+export const DEFAULT_TITLE = `${APP_NAME}: Live Tracking & Alerts`
 export const postTitle = async (): Promise<string> =>
   (await settings.get<string>('postTitle'))?.trim() || DEFAULT_TITLE
 
