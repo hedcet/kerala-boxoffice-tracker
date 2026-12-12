@@ -266,7 +266,11 @@ async function tryFinal(id: string): Promise<boolean> {
   const seen = `finalSeen:${id}`
   const sum = String(text.length) + text.slice(-64)
   if ((await redis.get(seen)) === sum) return true
-  await saveFinal(final.date, final.rows)
+  // the table's own "last updated at …" time, else now
+  const stamp = /last updated at\s*([0-9T:+\-.Z]+)/i.exec(text)?.[1] ?? ''
+  const at =
+    stamp && !Number.isNaN(Date.parse(stamp)) ? stamp : new Date().toISOString()
+  await saveFinal(final.date, final.rows, at)
   await redis.set(seen, sum, {
     expiration: new Date(Date.now() + 7 * 86_400_000),
   })

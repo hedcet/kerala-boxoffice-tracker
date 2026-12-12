@@ -39,6 +39,8 @@ const NAMES = 'names'
 const HIDDEN = 'hidden'
 const PINNED = 'pinned'
 const UPDATED = 'updated'
+/** When the last final numbers came (the daily gross table's own time). */
+const FINAL_AT = 'finalAt'
 const VER = 'ver'
 const snapKey = (d: string): string => `snap:${d}`
 const finalKey = (d: string): string => `final:${d}`
@@ -118,8 +120,12 @@ async function writeLive(t: LiveTable): Promise<void> {
   await redis.incrBy(VER, 1)
 }
 
-/** Saves a finished day's final numbers (the daily gross post). */
-export async function saveFinal(date: string, rows: FinalRow[]): Promise<void> {
+/** Saves a finished day's final numbers (the daily gross post), made at `at`. */
+export async function saveFinal(
+  date: string,
+  rows: FinalRow[],
+  at: string = new Date().toISOString(),
+): Promise<void> {
   if (!rows.length) return
   // the day number is not in the gross post: take it from the snapshots
   const snaps = await redis.hGetAll(snapKey(date))
@@ -145,11 +151,21 @@ export async function saveFinal(date: string, rows: FinalRow[]): Promise<void> {
     ),
   )
   await redis.hSet(DAYS, {[date]: '1'})
+  const prev = (await redis.get(FINAL_AT)) ?? ''
+  if (!prev || Date.parse(at) > Date.parse(prev)) await redis.set(FINAL_AT, at)
   await redis.incrBy(VER, 1)
 }
 
-export const lastUpdated = async (): Promise<string> =>
-  (await redis.get(UPDATED)) ?? ''
+/** "Updated …": the later of the live post's update and the final numbers. */
+export async function lastUpdated(): Promise<string> {
+  const [live, final] = await Promise.all([
+    redis.get(UPDATED),
+    redis.get(FINAL_AT),
+  ])
+  if (!final) return live ?? ''
+  if (!live) return final
+  return Date.parse(final) > Date.parse(live) ? final : live
+}
 
 /* ---------------- reading, cached per version ---------------- */
 
