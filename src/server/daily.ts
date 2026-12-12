@@ -48,13 +48,13 @@ export function dailyText(
   return {gross, text: [top, lines].filter(Boolean).join('\n\n'), title}
 }
 
-/** Posts today's advance booking once, from the live post's update between 12:00 and 12:15 AM IST. */
+/** Posts today's advance booking once, from the live post's update between 12:00 and 12:59 AM IST. */
 export async function postDaily(table: LiveTable): Promise<void> {
   const sub = context.subredditName
   if (!sub) return
   const date = todayIST()
   // only the 12 AM update of today: an older table would post stale numbers
-  // only the update that came by 12:15 AM; none by then: no daily post
+  // only the update that came by 12:59 AM; none by then: no daily post
   if (
     !inDailyWindow(table.updated) ||
     todayIST(new Date(table.updated)) !== date

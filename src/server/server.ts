@@ -466,7 +466,7 @@ async function route(req: IncomingMessage, out: ServerResponse): Promise<void> {
       break
     case Endpoint.OnSchedulerDaily: {
       // once a day (1 AM IST): catch a missed edit (a daily post still needs
-      // an update stamped by 12:15 AM), read a missed daily gross table, then
+      // an update stamped by 12:59 AM), read a missed daily gross table, then
       // drop alerts of movies gone 14 days
       await step('sync', syncLive)
       const table = await readLive()

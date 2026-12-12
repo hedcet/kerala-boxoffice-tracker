@@ -24,7 +24,7 @@ Made for [r/kerala_boxoffice](https://www.reddit.com/r/kerala_boxoffice/), but a
 - A movie gone from the live post for 14 days stops sending alerts on its own.
 - If you reply, you get a short automatic note (🤖) and the conversation is archived, so modmail stays clean.
 
-**Daily advance booking post.** When the live post updates between 12:00 and 12:15 AM IST, the app posts that day's advance booking, in the live post's own table format, titled like `KeralaBoxOffice · Dec11Fri · ₹37L Advance (19.6K Bookings) · ▲12%`.
+**Daily advance booking post.** From the live post's update between 12:00 and 12:59 AM IST (the crawler updates hourly, so there is one), the app posts that day's advance booking, in the live post's own table format, titled like `KeralaBoxOffice · Dec11Fri · ₹37L Advance (19.6K Bookings) · ▲12%`.
 
 **Admin (moderators).** Movie names seen in the last 14 days. **Pin** keeps a movie in the Movies top 5; **Hide** keeps a wrong or duplicate name out of everything, and **Unhide** brings it back.
 
