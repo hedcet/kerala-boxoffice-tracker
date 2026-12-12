@@ -100,8 +100,9 @@ const BLOCKED_LINK =
 
 /**
  * Mod menu "Repost advance booking": posts today's advance booking post again,
- * same title and table, footer without the link. For when Reddit
- * removed the first one (it did, for a rebrand.ly link).
+ * same title and table, with the footer link Reddit no longer allows taken
+ * out. For when Reddit removed the first one for that link (Dec 12: "Banned
+ * Domain"); never posts the link again.
  */
 export async function repostDaily(): Promise<string> {
   const sub = context.subredditName
@@ -110,6 +111,7 @@ export async function repostDaily(): Promise<string> {
   if (!sub || !id?.startsWith('t3_')) return 'No advance booking post today'
   const old = await reddit.getPostById(id as `t3_${string}`)
   const text = (old.body ?? '').replace(BLOCKED_LINK, '')
+  if (/rebrand.ly/i.test(text)) return 'Couldn’t take the link out'
   if (!text.trim()) return 'No advance booking post today'
   // two taps at once: only one posts
   if (!(await claim(`repostClaim:${date}`, 60))) return 'Already reposting'
