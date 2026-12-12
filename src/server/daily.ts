@@ -3,8 +3,7 @@
 // read it:
 //   KeralaBoxOffice · Dec11Fri · ₹37L Advance (19.6K Bookings) · ▲12%
 //   | # | Movie | Date | Shows | Occupancy↓ | Gross |   (the live post's rows for that date)
-//   last updated at …
-// (no link: Reddit removed a post with a rebrand.ly link as a banned domain)
+//   [rebrand.ly/kbo-live](https://rebrand.ly/kbo-live) · last updated at …
 
 import {context, reddit, redis} from '@devvit/web/server'
 import {APP_NAME, count, inr, postDate} from '../shared/api.ts'
@@ -12,6 +11,7 @@ import {claim, isHidden, midnightTotal} from './store.ts'
 import {addDays, inDailyWindow, type LiveTable, todayIST} from './table.ts'
 
 const posted = (date: string): string => `daily:${date}`
+const LINK = 'rebrand.ly/kbo-live'
 
 /** "▲12%" / "▼8%", or '' when there is nothing to compare with. */
 export function changeText(now: number, before: number | null): string {
@@ -26,6 +26,7 @@ export function dailyText(
   table: LiveTable,
   hidden: Set<string>,
   before: number | null,
+  link: string,
 ): {title: string; text: string; gross: number} | null {
   const rows = table.rows.filter(r => r.date === date && !hidden.has(r.raw))
   if (!rows.length) return null
@@ -44,7 +45,11 @@ export function dailyText(
     '| -: | :- | :- | -: | -: | -: |',
     ...rows.map((r, i) => `| ${i + 1} ${r.line}`),
   ].join('\n')
-  const footer = table.updated ? `last updated at ${table.updated}` : ''
+  const url = link.replace(/^https?:\/\//, '')
+  const footer = [
+    ...(url ? [`[${url}](https://${url})`] : []),
+    ...(table.updated ? [`last updated at ${table.updated}`] : []),
+  ].join(' · ')
   return {gross, text: [lines, footer].filter(Boolean).join('\n\n'), title}
 }
 
@@ -67,7 +72,7 @@ export async function postDaily(table: LiveTable): Promise<void> {
   const before = yesterday
     ? Number(yesterday)
     : await midnightTotal(addDays(date, -1))
-  const out = dailyText(date, table, hidden, before)
+  const out = dailyText(date, table, hidden, before, LINK)
   if (!out) return
   const expiration = new Date(Date.now() + 3 * 86_400_000)
   // two requests at once: only one posts
@@ -94,14 +99,10 @@ export async function postDaily(table: LiveTable): Promise<void> {
   }
 }
 
-/** The old footer link Reddit now blocks ("[rebrand.ly/…](…) · "), dropped on a repost. */
-const BLOCKED_LINK =
-  /\[[^\]]*\]\(https?:\/\/(?:www\.)?rebrand\.ly\/[^)]*\)(?: · )?/g
-
 /**
  * Mod menu "Repost advance booking": posts today's advance booking post again,
- * same title and table, footer without the link. For when Reddit
- * removed the first one (it did, for a rebrand.ly link).
+ * same title, table and footer, unchanged. For when Reddit removed the first
+ * one (Dec 12: "Banned Domain" for its rebrand.ly link; this checks it again).
  */
 export async function repostDaily(): Promise<string> {
   const sub = context.subredditName
@@ -109,8 +110,8 @@ export async function repostDaily(): Promise<string> {
   const id = await redis.get(posted(date))
   if (!sub || !id?.startsWith('t3_')) return 'No advance booking post today'
   const old = await reddit.getPostById(id as `t3_${string}`)
-  const text = (old.body ?? '').replace(BLOCKED_LINK, '')
-  if (!text.trim()) return 'No advance booking post today'
+  const text = old.body ?? ''
+  if (!text.trim() || text === '[removed]') return 'Couldn’t read today’s post'
   // two taps at once: only one posts
   if (!(await claim(`repostClaim:${date}`, 60))) return 'Already reposting'
   const post = await reddit.submitPost({
