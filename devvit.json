@@ -11,13 +11,6 @@
         "forUserType": "moderator",
         "label": "Add KeralaBoxOffice Tracker",
         "location": "subreddit"
-      },
-      {
-        "description": "Post today's advance booking again",
-        "endpoint": "/internal/on/menu/repost-daily",
-        "forUserType": "moderator",
-        "label": "Repost advance booking",
-        "location": "subreddit"
       }
     ]
   },
