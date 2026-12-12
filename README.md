@@ -77,7 +77,7 @@ Just after midnight the crawler posts the finished day's numbers, with this tabl
 | Movie | Shows | Occupancy↓ | Gross |
 ```
 
-on a post whose title matches **Daily gross post title pattern** (default `#Kerala #BoxOffice {date}`, e.g. `#Kerala #BoxOffice Dec10Thu …`). The post must be by the account that writes the live post. When the crawler pins its comment (or, as a backup, 1 minute after the post or a comment arrives), the app reads the table from the post body, or else from that account's **sticky** comment (other comments are ignored), and it becomes that day's final numbers. If the table isn't there yet, it looks twice more, 5 minutes apart.
+on a post whose title matches **Daily gross post title pattern** (default `#Kerala #BoxOffice {date}`, e.g. `#Kerala #BoxOffice Dec10Thu …`). The post must be by the account that writes the live post. When the crawler pins its comment (or, as a backup, 2 minutes after the post or a comment arrives), the app reads the table from the post body, or else from that account's **sticky** comment (other comments are ignored), and it becomes that day's final numbers. If the table isn't there yet, it looks twice more, 5 minutes apart.
 
 ### Importing older days
 

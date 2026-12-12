@@ -182,7 +182,7 @@ async function validateInitialData(body: unknown): Promise<Validation> {
 // Read only from a daily gross post by the crawler (title pattern in
 // settings): its body, else its sticky comment by the crawler. The crawler
 // pins its comment after posting it: the pin (a mod action) makes the app
-// read it right away; as a backup it also looks 1 minute after the post or a
+// read it right away; as a backup it also looks 2 minutes after the post or a
 // comment arrives, then every 5 minutes, 3 times in all.
 // Post and comments are read from Reddit (a trigger's body is not trusted).
 
@@ -219,7 +219,7 @@ async function checkFinalLater(id: string, attempt: number): Promise<void> {
   await scheduler.runJob({
     data: {attempt, postId: id},
     name: 'final',
-    runAt: new Date(Date.now() + (attempt === 1 ? 1 : 5) * 60_000),
+    runAt: new Date(Date.now() + (attempt === 1 ? 2 : 5) * 60_000),
   })
 }
 
