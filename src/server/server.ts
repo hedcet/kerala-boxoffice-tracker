@@ -287,13 +287,24 @@ async function readFinal(body: unknown): Promise<void> {
  */
 async function catchMissedFinal(): Promise<void> {
   const sub = context.subredditName
-  if (!sub) return
+  const crawler = await crawlerName()
+  if (!sub || !crawler) return
   const since = Date.now() - 36 * 3600_000
+  const re = titleRegex(
+    (await settings.get<string>('grossTitlePattern'))?.trim() || GROSS_TITLE,
+  )
   const posts = await reddit
     .getNewPosts({limit: 25, pageSize: 25, subredditName: sub})
     .all()
+  // the listing already has author, title and time: only matching posts are
+  // read again (1 or 2 a day, not all 25)
   for (const p of posts)
-    if (p.createdAt.getTime() >= since) await tryFinal(p.id)
+    if (
+      p.createdAt.getTime() >= since &&
+      p.authorName.toLowerCase() === crawler &&
+      re?.test(p.title.trim())
+    )
+      await tryFinal(p.id)
 }
 
 /** Trigger: a mod action (the crawler pinning its comment): read right away. */
@@ -478,10 +489,6 @@ async function route(req: IncomingMessage, out: ServerResponse): Promise<void> {
       rsp = {}
       break
     }
-    case Endpoint.OnSchedulerAlerts:
-      await step('alerts', () => sendAlerts(''))
-      rsp = {}
-      break
     case Endpoint.ValidateLivePost:
       rsp = await validateLivePost(await readJson(req))
       break

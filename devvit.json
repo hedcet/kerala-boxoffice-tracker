@@ -29,9 +29,6 @@
   },
   "scheduler": {
     "tasks": {
-      "alerts": {
-        "endpoint": "/internal/scheduler/alerts"
-      },
       "daily": {
         "cron": "30 19 * * *",
         "endpoint": "/internal/scheduler/daily"
