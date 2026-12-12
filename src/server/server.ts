@@ -181,8 +181,9 @@ async function validateInitialData(body: unknown): Promise<Validation> {
 /* ---------------- final numbers: the daily gross post ---------------- */
 // Read only from a daily gross post by the crawler (title pattern in
 // settings): its body, else its sticky comment by the crawler. The crawler
-// pins its comment after posting it, so the app looks 2 minutes after the
-// post or a comment arrives, then again every 5 minutes, 3 times in all.
+// pins its comment after posting it: the pin (a mod action) makes the app
+// read it right away; as a backup it also looks 1 minute after the post or a
+// comment arrives, then every 5 minutes, 3 times in all.
 // Post and comments are read from Reddit (a trigger's body is not trusted).
 
 const FINAL_TRIES = 3
@@ -218,7 +219,7 @@ async function checkFinalLater(id: string, attempt: number): Promise<void> {
   await scheduler.runJob({
     data: {attempt, postId: id},
     name: 'final',
-    runAt: new Date(Date.now() + (attempt === 1 ? 2 : 5) * 60_000),
+    runAt: new Date(Date.now() + (attempt === 1 ? 1 : 5) * 60_000),
   })
 }
 
@@ -238,15 +239,13 @@ async function onComment(body: unknown): Promise<void> {
   await onGrossActivity(c.postId)
 }
 
-/** Scheduled: the post body's table, else the crawler's sticky comment's. */
-async function readFinal(body: unknown): Promise<void> {
-  const data = (body as {data?: {postId?: unknown; attempt?: unknown}}).data
-  const id = String(data?.postId ?? '')
-  const attempt = Number(data?.attempt) || 1
+/** The post body's table, else the crawler's sticky comment's; true once read. */
+async function tryFinal(id: string): Promise<boolean> {
   const gross = await grossPost(id)
-  if (!gross) return
+  if (!gross) return true // not a daily gross post: nothing to wait for
   const {crawler, pattern, post} = gross
-  let final = parseFinal(post.title, post.body ?? '', new Date(), pattern)
+  let text = post.body ?? ''
+  let final = parseFinal(post.title, text, new Date(), pattern)
   if (!final) {
     const comments = await reddit
       .getComments({limit: 100, pageSize: 100, postId: post.id})
@@ -254,16 +253,42 @@ async function readFinal(body: unknown): Promise<void> {
     const sticky = comments.find(
       c => c.stickied && c.authorName.toLowerCase() === crawler,
     )
-    if (sticky) final = parseFinal(post.title, sticky.body, new Date(), pattern)
+    text = sticky?.body ?? ''
+    if (sticky) final = parseFinal(post.title, text, new Date(), pattern)
   }
-  if (!final) {
-    if (attempt < FINAL_TRIES) await checkFinalLater(id, attempt + 1)
-    else console.log(`final numbers: no table in ${id} or its sticky comment`)
-    return
-  }
+  if (!final) return false
+  // the same table seen again (sticky event, then the backup check): skip
+  const seen = `finalSeen:${id}`
+  const sum = String(text.length) + text.slice(-64)
+  if ((await redis.get(seen)) === sum) return true
   await saveFinal(final.date, final.rows)
+  await redis.set(seen, sum, {
+    expiration: new Date(Date.now() + 7 * 86_400_000),
+  })
   console.log(`final numbers ${final.date}: ${final.rows.length} movies`)
   await step('alerts', () => sendAlerts(''))
+  return true
+}
+
+/** Scheduled backup check: tries again later until FINAL_TRIES. */
+async function readFinal(body: unknown): Promise<void> {
+  const data = (body as {data?: {postId?: unknown; attempt?: unknown}}).data
+  const id = String(data?.postId ?? '')
+  const attempt = Number(data?.attempt) || 1
+  if (await tryFinal(id)) return
+  if (attempt < FINAL_TRIES) await checkFinalLater(id, attempt + 1)
+  else console.log(`final numbers: no table in ${id} or its sticky comment`)
+}
+
+/** Trigger: a mod action (the crawler pinning its comment): read right away. */
+async function onModAction(body: unknown): Promise<void> {
+  const b = body as {
+    targetComment?: {postId?: string}
+    targetPost?: {id?: string}
+  }
+  const raw = b.targetComment?.postId ?? b.targetPost?.id
+  if (!raw) return
+  await tryFinal(raw.startsWith('t3_') ? raw : `t3_${raw}`)
 }
 
 /* ---------------- views ---------------- */
@@ -302,6 +327,7 @@ async function movieRsp(
 // (accepted only from the crawler account), or answer a user's own thread.
 const OPEN: string[] = [
   Endpoint.OnCommentCreate,
+  Endpoint.OnModAction,
   Endpoint.OnPostSubmit,
   Endpoint.OnModMail,
   Endpoint.OnPostUpdate,
@@ -406,6 +432,10 @@ async function route(req: IncomingMessage, out: ServerResponse): Promise<void> {
     }
     case Endpoint.OnSchedulerFinal:
       await step('final', async () => readFinal(await readJson(req)))
+      rsp = {}
+      break
+    case Endpoint.OnModAction:
+      await step('mod action', async () => onModAction(await readJson(req)))
       rsp = {}
       break
     case Endpoint.OnModMail:

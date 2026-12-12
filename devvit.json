@@ -80,6 +80,7 @@
   },
   "triggers": {
     "onCommentCreate": "/internal/on/comment-create",
+    "onModAction": "/internal/on/mod-action",
     "onModMail": "/internal/on/modmail",
     "onPostSubmit": "/internal/on/post-submit",
     "onPostUpdate": "/internal/on/post-update"
