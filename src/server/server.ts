@@ -1,5 +1,5 @@
 import type {IncomingMessage, ServerResponse} from 'node:http'
-import {reddit, redis, scheduler, settings} from '@devvit/web/server'
+import {context, reddit, redis, scheduler, settings} from '@devvit/web/server'
 import type {PartialJsonValue, UiResponse} from '@devvit/web/shared'
 import {
   type AdminReq,
@@ -280,6 +280,22 @@ async function readFinal(body: unknown): Promise<void> {
   else console.log(`final numbers: no table in ${id} or its sticky comment`)
 }
 
+/**
+ * 1 AM job: the newest daily gross posts by the crawler (last day and a half)
+ * are read again, in case their trigger, pin event and backup checks were all
+ * missed. A table already read is skipped.
+ */
+async function catchMissedFinal(): Promise<void> {
+  const sub = context.subredditName
+  if (!sub) return
+  const since = Date.now() - 36 * 3600_000
+  const posts = await reddit
+    .getNewPosts({limit: 25, pageSize: 25, subredditName: sub})
+    .all()
+  for (const p of posts)
+    if (p.createdAt.getTime() >= since) await tryFinal(p.id)
+}
+
 /** Trigger: a mod action (the crawler pinning its comment): read right away. */
 async function onModAction(body: unknown): Promise<void> {
   const b = body as {
@@ -369,8 +385,8 @@ async function route(req: IncomingMessage, out: ServerResponse): Promise<void> {
   let rsp: Rsp
   switch (endpoint) {
     case Endpoint.Init:
-      // catches a missed update when the post opens (at most once a minute)
-      if (await claim('initSync', 60)) await step('sync', syncLive)
+      // catches a missed update when the post opens (at most once in 2 minutes)
+      if (await claim('initSync', 120)) await step('sync', syncLive)
       rsp = {
         dates: await chips(today),
         me: await me(),
@@ -450,10 +466,12 @@ async function route(req: IncomingMessage, out: ServerResponse): Promise<void> {
       break
     case Endpoint.OnSchedulerDaily: {
       // once a day (1 AM IST): catch a missed edit (a daily post still needs
-      // an update stamped by 12:15 AM), then drop alerts of movies gone 14 days
+      // an update stamped by 12:15 AM), read a missed daily gross table, then
+      // drop alerts of movies gone 14 days
       await step('sync', syncLive)
       const table = await readLive()
       if (table) await step('daily', () => postDaily(table))
+      await step('final', catchMissedFinal)
       await step('old alerts', async () =>
         dropOldAlerts(new Set((await adminNames(today)).map(n => n.name))),
       )
