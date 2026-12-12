@@ -40,7 +40,7 @@
         "endpoint": "/internal/scheduler/final"
       },
       "sync": {
-        "cron": "15 * * * *",
+        "cron": "0 * * * *",
         "endpoint": "/internal/scheduler/sync"
       }
     }

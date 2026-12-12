@@ -293,7 +293,7 @@ export async function sendAlerts(updated: string): Promise<void> {
       continue
     }
     // claimed first: a crash or a second request never sends twice
-    if (!(await claim(`stepClaim:${name}:${step}`, 30 * 86_400))) continue
+    if (!(await claim(`stepClaim:${name}:${step}`, 90 * 86_400))) continue
     await redis.set(stepKey(name), String(step))
     const line = {name, text: movieLine(name, t)}
     for (const u of users) byUser.set(u, [...(byUser.get(u) ?? []), line])
