@@ -22,7 +22,6 @@ test('daily post', () => {
     parseLive(LIVE),
     new Set(['TestMovie']),
     2_200_000,
-    'rebrand.ly/kbo-live',
   )
   assert.ok(out)
   assert.equal(
@@ -37,13 +36,9 @@ test('daily post', () => {
   assert.ok(lines[3]?.startsWith('| 2 | [Ramayana]'))
   assert.ok(!out.text.includes('TestMovie')) // hidden
   assert.ok(!out.text.includes('Dec12Sat')) // tomorrow's rows left out
-  assert.ok(
-    out.text.endsWith(
-      '[rebrand.ly/kbo-live](https://rebrand.ly/kbo-live) · last updated at 2026-12-11T00:01:06+05:30',
-    ),
-  )
+  assert.ok(out.text.endsWith('last updated at 2026-12-11T00:01:06+05:30'))
   // nothing to compare with: no " · ▲…" part at all
-  const first = dailyText('2026-12-11', parseLive(LIVE), new Set(), null, '')
+  const first = dailyText('2026-12-11', parseLive(LIVE), new Set(), null)
   assert.ok(first && !first.title.includes('▲') && !first.title.endsWith('·'))
   assert.equal(changeText(90, 100), '▼10%')
 })

@@ -11,7 +11,7 @@ import {
   type MeRsp,
   type MovieRsp,
 } from '../shared/api.ts'
-import {postDaily} from './daily.ts'
+import {postDaily, repostDaily} from './daily.ts'
 import {
   adminNames,
   chips,
@@ -267,6 +267,7 @@ async function route(req: IncomingMessage, out: ServerResponse): Promise<void> {
     Endpoint.Admin,
     Endpoint.AdminAct,
     Endpoint.OnMenuNewPost,
+    Endpoint.OnMenuRepostDaily,
     Endpoint.ValidateGrossTitle,
     Endpoint.ValidateInitialData,
     Endpoint.ValidateLivePost,
@@ -324,6 +325,16 @@ async function route(req: IncomingMessage, out: ServerResponse): Promise<void> {
     case Endpoint.OnMenuNewPost:
       rsp = await menuNewPost()
       break
+    case Endpoint.OnMenuRepostDaily: {
+      const text = await repostDaily()
+      rsp = {
+        showToast: {
+          appearance: text.endsWith('reposted') ? 'success' : 'neutral',
+          text,
+        },
+      }
+      break
+    }
     case Endpoint.OnPostUpdate: {
       const post = ((await readJson(req)) as {post?: {id?: string}}).post
       const live = postId((await settings.get<string>('livePost')) ?? '')
