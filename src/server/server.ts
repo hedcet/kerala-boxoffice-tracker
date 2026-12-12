@@ -1,5 +1,5 @@
 import type {IncomingMessage, ServerResponse} from 'node:http'
-import {reddit, redis, settings} from '@devvit/web/server'
+import {reddit, redis, scheduler, settings} from '@devvit/web/server'
 import type {PartialJsonValue, UiResponse} from '@devvit/web/shared'
 import {
   type AdminReq,
@@ -178,27 +178,89 @@ async function validateInitialData(body: unknown): Promise<Validation> {
   }
 }
 
-/**
- * A new comment. The crawler's daily gross table gives a day's final numbers.
- * The comment is read again from Reddit (the request body is not trusted) and
- * accepted only from the account that writes the live post (the crawler).
- */
-async function onComment(body: unknown): Promise<void> {
-  const id = (body as {comment?: {id?: string}}).comment?.id
+/* ---------------- final numbers: the daily gross post ---------------- */
+// Read only from a daily gross post by the crawler (title pattern in
+// settings): its body, else its sticky comment by the crawler. The crawler
+// pins its comment after posting it, so the app looks 2 minutes after the
+// post or a comment arrives, then again every 5 minutes, 3 times in all.
+// Post and comments are read from Reddit (a trigger's body is not trusted).
+
+const FINAL_TRIES = 3
+
+type RedditPost = Awaited<ReturnType<typeof reddit.getPostById>>
+
+/** The live post's author: the crawler account (lowercase), or ''. */
+async function crawlerName(): Promise<string> {
   const live = postId((await settings.get<string>('livePost')) ?? '')
-  if (!id || !live) return
-  const crawler = (
+  if (!live) return ''
+  return (
     await reddit.getPostById(live as `t3_${string}`)
   ).authorName.toLowerCase()
+}
+
+/** The post, when it is a daily gross post by the crawler; else null. */
+async function grossPost(
+  id: string,
+): Promise<{post: RedditPost; crawler: string; pattern: string} | null> {
+  const crawler = await crawlerName()
+  if (!crawler || !id.startsWith('t3_')) return null
+  const post = await reddit.getPostById(id as `t3_${string}`)
+  if (post.authorName.toLowerCase() !== crawler) return null
+  const pattern =
+    (await settings.get<string>('grossTitlePattern'))?.trim() || GROSS_TITLE
+  if (!titleRegex(pattern)?.test(post.title.trim())) return null
+  return {crawler, pattern, post}
+}
+
+/** Looks at that post again a little later (once per post and try). */
+async function checkFinalLater(id: string, attempt: number): Promise<void> {
+  if (!(await claim(`finalJob:${id}:${attempt}`, 3600))) return
+  await scheduler.runJob({
+    data: {attempt, postId: id},
+    name: 'final',
+    runAt: new Date(Date.now() + (attempt === 1 ? 2 : 5) * 60_000),
+  })
+}
+
+/** Trigger: a new post, or a new comment, on a daily gross post by the crawler. */
+async function onGrossActivity(raw: string | undefined): Promise<void> {
+  if (!raw) return
+  const id = raw.startsWith('t3_') ? raw : `t3_${raw}`
+  if (await grossPost(id)) await checkFinalLater(id, 1)
+}
+
+async function onComment(body: unknown): Promise<void> {
+  const id = (body as {comment?: {id?: string}}).comment?.id
+  if (!id) return
   const c = await reddit.getCommentById(
     (id.startsWith('t1_') ? id : `t1_${id}`) as `t1_${string}`,
   )
-  if (c.authorName.toLowerCase() !== crawler) return
-  const p = await reddit.getPostById(c.postId as `t3_${string}`)
-  const pattern =
-    (await settings.get<string>('grossTitlePattern'))?.trim() || GROSS_TITLE
-  const final = parseFinal(p.title, c.body, new Date(), pattern)
-  if (!final) return
+  await onGrossActivity(c.postId)
+}
+
+/** Scheduled: the post body's table, else the crawler's sticky comment's. */
+async function readFinal(body: unknown): Promise<void> {
+  const data = (body as {data?: {postId?: unknown; attempt?: unknown}}).data
+  const id = String(data?.postId ?? '')
+  const attempt = Number(data?.attempt) || 1
+  const gross = await grossPost(id)
+  if (!gross) return
+  const {crawler, pattern, post} = gross
+  let final = parseFinal(post.title, post.body ?? '', new Date(), pattern)
+  if (!final) {
+    const comments = await reddit
+      .getComments({limit: 100, pageSize: 100, postId: post.id})
+      .all()
+    const sticky = comments.find(
+      c => c.stickied && c.authorName.toLowerCase() === crawler,
+    )
+    if (sticky) final = parseFinal(post.title, sticky.body, new Date(), pattern)
+  }
+  if (!final) {
+    if (attempt < FINAL_TRIES) await checkFinalLater(id, attempt + 1)
+    else console.log(`final numbers: no table in ${id} or its sticky comment`)
+    return
+  }
   await saveFinal(final.date, final.rows)
   console.log(`final numbers ${final.date}: ${final.rows.length} movies`)
   await step('alerts', () => sendAlerts(''))
@@ -240,6 +302,7 @@ async function movieRsp(
 // (accepted only from the crawler account), or answer a user's own thread.
 const OPEN: string[] = [
   Endpoint.OnCommentCreate,
+  Endpoint.OnPostSubmit,
   Endpoint.OnModMail,
   Endpoint.OnPostUpdate,
 ]
@@ -333,6 +396,16 @@ async function route(req: IncomingMessage, out: ServerResponse): Promise<void> {
     }
     case Endpoint.OnCommentCreate:
       await step('comment', async () => onComment(await readJson(req)))
+      rsp = {}
+      break
+    case Endpoint.OnPostSubmit: {
+      const post = ((await readJson(req)) as {post?: {id?: string}}).post
+      await step('gross post', () => onGrossActivity(post?.id))
+      rsp = {}
+      break
+    }
+    case Endpoint.OnSchedulerFinal:
+      await step('final', async () => readFinal(await readJson(req)))
       rsp = {}
       break
     case Endpoint.OnModMail:

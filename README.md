@@ -71,13 +71,13 @@ Every update is kept, so ▲/▼ compares the same update time on different days
 
 ### The daily gross post
 
-Just after midnight the crawler posts the finished day's numbers as a comment with this table:
+Just after midnight the crawler posts the finished day's numbers, with this table in the post or in its sticky comment:
 
 ```
 | Movie | Shows | Occupancy↓ | Gross |
 ```
 
-on a post whose title matches **Daily gross post title pattern** (default `#Kerala #BoxOffice {date}`, e.g. `#Kerala #BoxOffice Dec10Thu …`). Comments by the account that writes the live post are read and become that day's final numbers.
+on a post whose title matches **Daily gross post title pattern** (default `#Kerala #BoxOffice {date}`, e.g. `#Kerala #BoxOffice Dec10Thu …`). The post must be by the account that writes the live post. A couple of minutes after the post or a comment arrives, the app reads the table from the post body, or else from that account's **sticky** comment (other comments are ignored), and it becomes that day's final numbers. If the table isn't there yet, it looks twice more, 5 minutes apart.
 
 ### Importing older days
 
