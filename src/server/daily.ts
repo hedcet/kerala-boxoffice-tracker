@@ -2,8 +2,8 @@
 // the 01:00 IST job if that update is late). Plain text, so search engines can
 // read it:
 //   KeralaBoxOffice · Dec11Fri · ₹37L Advance (19.6K Bookings) · ▲12%
+//   last updated at …   (on top, as in the live post)
 //   | # | Movie | Date | Shows | Occupancy↓ | Gross |   (the live post's rows for that date)
-//   last updated at …
 // (no link: Reddit removed a post with a rebrand.ly link as a banned domain)
 
 import {context, reddit, redis} from '@devvit/web/server'
@@ -20,7 +20,7 @@ export function changeText(now: number, before: number | null): string {
   return `${p >= 0 ? '▲' : '▼'}${Math.abs(p)}%`
 }
 
-/** Title, table and footer of the daily post; null when the date has no rows. */
+/** Title, "last updated at" line and table of the daily post; null when the date has no rows. */
 export function dailyText(
   date: string,
   table: LiveTable,
@@ -44,8 +44,8 @@ export function dailyText(
     '| -: | :- | :- | -: | -: | -: |',
     ...rows.map((r, i) => `| ${i + 1} ${r.line}`),
   ].join('\n')
-  const footer = table.updated ? `last updated at ${table.updated}` : ''
-  return {gross, text: [lines, footer].filter(Boolean).join('\n\n'), title}
+  const top = table.updated ? `last updated at ${table.updated}` : ''
+  return {gross, text: [top, lines].filter(Boolean).join('\n\n'), title}
 }
 
 /** Posts today's advance booking once, from the live post's update between 12:00 and 12:15 AM IST. */
@@ -110,7 +110,10 @@ export async function repostDaily(): Promise<string> {
   const id = await redis.get(posted(date))
   if (!sub || !id?.startsWith('t3_')) return 'No advance booking post today'
   const old = await reddit.getPostById(id as `t3_${string}`)
-  const text = (old.body ?? '').replace(BLOCKED_LINK, '')
+  // link out, and the old footer's "last updated at …" moved on top
+  let text = (old.body ?? '').replace(BLOCKED_LINK, '').trim()
+  const stamp = /\n+(last updated at \S+)$/.exec(text)
+  if (stamp?.[1]) text = `${stamp[1]}\n\n${text.slice(0, stamp.index).trim()}`
   if (/rebrand.ly/i.test(text)) return 'Couldn’t take the link out'
   if (!text.trim()) return 'No advance booking post today'
   // two taps at once: only one posts

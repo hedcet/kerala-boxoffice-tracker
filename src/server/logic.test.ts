@@ -29,6 +29,9 @@ test('daily post', () => {
     'KeralaBoxOffice · Dec11Fri · ₹24.7L Advance (12K Bookings) · ▲12%',
   )
   const lines = out.text.split('\n')
+  assert.equal(lines[0], 'last updated at 2026-12-11T00:01:06+05:30')
+  assert.equal(lines[1], '')
+  lines.splice(0, 2)
   assert.equal(lines[0], '| # | Movie | Date | Shows | Occupancy↓ | Gross |')
   assert.ok(
     lines[2]?.startsWith('| 1 | [Mayan](https://x/Mayan) | **D9** Dec11Fri'),
@@ -36,7 +39,7 @@ test('daily post', () => {
   assert.ok(lines[3]?.startsWith('| 2 | [Ramayana]'))
   assert.ok(!out.text.includes('TestMovie')) // hidden
   assert.ok(!out.text.includes('Dec12Sat')) // tomorrow's rows left out
-  assert.ok(out.text.endsWith('last updated at 2026-12-11T00:01:06+05:30'))
+  assert.ok(!out.text.endsWith('+05:30')) // no footer
   // nothing to compare with: no " · ▲…" part at all
   const first = dailyText('2026-12-11', parseLive(LIVE), new Set(), null)
   assert.ok(first && !first.title.includes('▲') && !first.title.endsWith('·'))
