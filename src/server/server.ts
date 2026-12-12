@@ -56,6 +56,11 @@ type Rsp = {status?: number; [key: string]: unknown}
 
 const MAX_BODY = 1024 * 1024
 const DATE_RE = /^\d{4}-\d{2}-\d{2}$/
+/** A real calendar date ("2026-13-99" is not; it falls back to today). */
+const realDate = (d: string): boolean =>
+  DATE_RE.test(d) &&
+  !Number.isNaN(Date.parse(d)) &&
+  new Date(`${d}T00:00:00Z`).toISOString().slice(0, 10) === d
 const NAME_MAX = 80
 
 async function readJson(req: IncomingMessage): Promise<unknown> {
@@ -392,7 +397,7 @@ async function route(req: IncomingMessage, out: ServerResponse): Promise<void> {
 
   const today = todayIST()
   const d = q.get('d') ?? ''
-  const day = DATE_RE.test(d) ? d : today
+  const day = realDate(d) ? d : today
   let rsp: Rsp
   switch (endpoint) {
     case Endpoint.Init:
