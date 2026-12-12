@@ -11,11 +11,11 @@
 //   {"2026-12-09": {"Mayan": [dn, shows, booked, occ %, gross ₹], …}, …}
 // Only movies the live post would list are kept (15+ cinemas and 30+ shows).
 //
-// Usage: node scripts/backfill.mjs [days=28, max 60] [owner/repo=hedcet/boxoffice] > initial.json
+// Usage: node scripts/backfill.mjs [days=28, max 90] [owner/repo=hedcet/boxoffice] > initial.json
 // GITHUB_TOKEN (optional) raises the API rate limit.
 
-// 28 days by default, 60 at most (movie pages show every day of a run)
-const days = Math.min(60, Math.max(1, Number(process.argv[2] ?? 28) || 28))
+// 28 days by default, 90 at most (movie pages show every day of a run)
+const days = Math.min(90, Math.max(1, Number(process.argv[2] ?? 28) || 28))
 const repo = process.argv[3] ?? 'hedcet/boxoffice'
 const MIN_CINEMAS = 15
 const MIN_SHOWS = 30

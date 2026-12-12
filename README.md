@@ -92,7 +92,7 @@ Paste a JSON object into **Initial data**, for example:
 }
 ```
 
-Each movie is `[day number, shows, bookings, occupancy %, gross ₹]`. `scripts/backfill.mjs` builds this for the last 28 days (60 at most) from the crawler's daily commits in [hedcet/boxoffice](https://github.com/hedcet/boxoffice).
+Each movie is `[day number, shows, bookings, occupancy %, gross ₹]`. `scripts/backfill.mjs` builds this for the last 28 days (90 at most) from the crawler's daily commits in [hedcet/boxoffice](https://github.com/hedcet/boxoffice).
 
 Good to know:
 
