@@ -328,6 +328,17 @@ async function drawToday(): Promise<void> {
     lastRow.remove()
     fill()
   }
+  // rows from the top, with the gap a full list would have: as many rows as
+  // fit (5 at most) fill the space evenly; fewer keep that gap, not spread out
+  if (section?.children.length) {
+    const rows = [...section.children] as HTMLElement[]
+    const h = Math.max(...rows.map(r => r.offsetHeight))
+    const room = section.clientHeight
+    const fit = Math.max(1, Math.min(5, Math.floor((room + 4) / (h + 4))))
+    const gap = fit > 1 ? Math.max(4, (room - fit * h) / (fit - 1)) : 0
+    section.style.justifyContent = 'flex-start'
+    section.style.gap = `${Math.floor(gap)}px`
+  }
   for (const el of app.querySelectorAll<HTMLElement>('[data-movie]'))
     el.onclick = () => {
       movie = el.dataset.movie ?? null
